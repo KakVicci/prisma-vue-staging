@@ -1,0 +1,12 @@
+{
+  "name": "prisma-bpr-staging",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "GAS_API_URL": "PASTE_URL_WEB_APP_EXEC_ANDA_DI_SINI"
+  }
+}
