@@ -7,6 +7,9 @@ import BottomNav from "./components/BottomNav.vue";
 import ProfileModal from "./components/ProfileModal.vue";
 import DashboardView from "./components/DashboardView.vue";
 import CollectionView from "./components/CollectionView.vue";
+import PipelineView from "./components/PipelineView.vue";
+import PotensiKreditView from "./components/PotensiKreditView.vue";
+import PantauKolekView from "./components/PantauKolekView.vue";
 import ModulePlaceholder from "./components/ModulePlaceholder.vue";
 import {
   datasetCounts,
@@ -52,6 +55,9 @@ onMounted(() => {
 
         <DashboardView v-if="prismaStore.activeModule === 'dashboard'" />
         <CollectionView v-else-if="prismaStore.activeModule === 'collection'" />
+        <PotensiKreditView v-else-if="prismaStore.activeModule === 'potensi'" />
+        <PantauKolekView v-else-if="prismaStore.activeModule === 'estimasi-npl'" />
+        <PipelineView v-else-if="prismaStore.activeModule === 'pipeline'" />
         <ModulePlaceholder v-else />
       </main>
     </div>

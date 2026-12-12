@@ -14,10 +14,6 @@ function readStoredToken(): string {
   }
 }
 
-/**
- * Pengganti gas-bridge.js dalam TypeScript.
- * Memanggil endpoint /api (worker.js -> Code.gs) dengan format persis PRISMA V264.
- */
 export async function callGas<T>(
   fn: string,
   args: unknown[] = [],
@@ -37,7 +33,7 @@ export async function callGas<T>(
   try {
     parsed = JSON.parse(rawText) as WorkerEnvelope<T>;
   } catch {
-    // non-JSON response handled below
+    // non-JSON handled below
   }
 
   if (!res.ok) {
@@ -76,5 +72,30 @@ export function rpcGetExecutiveDashboard(forceRefresh = true, token?: string) {
 }
 
 export function rpcCatatLogTagihan(payload: Record<string, unknown>, token?: string) {
-  return callGas<{ status?: boolean; pesan?: string }>("catatLogTagihanServer", [payload, token || readStoredToken()], token);
+  return callGas<{ status?: boolean; pesan?: string }>(
+    "catatLogTagihanServer",
+    [payload, token || readStoredToken()],
+    token
+  );
+}
+
+export function rpcGetDataPipeline(
+  bulanTahun = getCurrentBulanTahun(),
+  modePipe: "KREDIT" | "RESTRUKTURISASI" = "KREDIT",
+  token?: string
+) {
+  return callGas<unknown[]>("getDataPipeline", [bulanTahun, modePipe], token);
+}
+
+export function rpcUpdateKolomPipeline(
+  idKartu: string,
+  targetColId: string,
+  modePipe: "KREDIT" | "RESTRUKTURISASI" = "KREDIT",
+  token?: string
+) {
+  return callGas<unknown>(
+    "updateKolomPipeline",
+    [idKartu, targetColId, token || readStoredToken(), modePipe],
+    token
+  );
 }
