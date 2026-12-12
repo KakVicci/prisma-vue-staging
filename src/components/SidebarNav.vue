@@ -23,7 +23,7 @@ const itemsByGroup = computed(() =>
       <div class="logo-dot" />
       <div>
         <div class="logo-title">PRISMA</div>
-        <div class="logo-sub">Vue 3 Staging • Fase 1</div>
+        <div class="logo-sub">Vue 3 Staging • Lengkap</div>
       </div>
     </div>
 
@@ -40,7 +40,6 @@ const itemsByGroup = computed(() =>
         >
           <span class="nav-icon">{{ item.icon }}</span>
           <span class="nav-label">{{ item.label }}</span>
-          <span v-if="item.fase > 1" class="fase-pill">F{{ item.fase }}</span>
         </button>
       </div>
     </nav>
@@ -146,13 +145,5 @@ const itemsByGroup = computed(() =>
 
 .nav-label {
   flex: 1;
-}
-
-.fase-pill {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 </style>

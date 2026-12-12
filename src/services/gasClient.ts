@@ -99,3 +99,28 @@ export function rpcUpdateKolomPipeline(
     token
   );
 }
+
+export function rpcPanggilAI(promptText: string, userMeta: Record<string, unknown>, token?: string) {
+  return callGas<unknown>("panggilAI", [promptText, userMeta], token);
+}
+
+export function rpcBuatSuratOtomatis(
+  debiturObj: Record<string, unknown>,
+  jenisSurat: string,
+  dataManual: Record<string, unknown>,
+  token?: string
+) {
+  return callGas<unknown>(
+    "buatSuratOtomatis",
+    [debiturObj, jenisSurat, dataManual, token || readStoredToken()],
+    token
+  );
+}
+
+export function rpcUbahPasscode(nip: string, passLama: string, passBaru: string, token?: string) {
+  return callGas<{ status?: boolean; pesan?: string }>(
+    "ubahPasscodeUserServer",
+    [nip, passLama, passBaru, token || readStoredToken()],
+    token
+  );
+}

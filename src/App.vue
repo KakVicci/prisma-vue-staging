@@ -10,7 +10,11 @@ import CollectionView from "./components/CollectionView.vue";
 import PipelineView from "./components/PipelineView.vue";
 import PotensiKreditView from "./components/PotensiKreditView.vue";
 import PantauKolekView from "./components/PantauKolekView.vue";
-import ModulePlaceholder from "./components/ModulePlaceholder.vue";
+import SimulasiView from "./components/SimulasiView.vue";
+import RuteLapanganView from "./components/RuteLapanganView.vue";
+import AiAssistantView from "./components/AiAssistantView.vue";
+import AdministrasiView from "./components/AdministrasiView.vue";
+import SettingsView from "./components/SettingsView.vue";
 import {
   datasetCounts,
   prismaStore,
@@ -58,7 +62,12 @@ onMounted(() => {
         <PotensiKreditView v-else-if="prismaStore.activeModule === 'potensi'" />
         <PantauKolekView v-else-if="prismaStore.activeModule === 'estimasi-npl'" />
         <PipelineView v-else-if="prismaStore.activeModule === 'pipeline'" />
-        <ModulePlaceholder v-else />
+        <SimulasiView v-else-if="prismaStore.activeModule === 'simulasi'" mode="simulasi" />
+        <SimulasiView v-else-if="prismaStore.activeModule === 'restrukturisasi'" mode="restrukturisasi" />
+        <RuteLapanganView v-else-if="prismaStore.activeModule === 'rute'" />
+        <AiAssistantView v-else-if="prismaStore.activeModule === 'ai'" />
+        <AdministrasiView v-else-if="prismaStore.activeModule === 'administrasi'" />
+        <SettingsView v-else />
       </main>
     </div>
 
