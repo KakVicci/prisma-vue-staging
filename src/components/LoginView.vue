@@ -1,37 +1,36 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { loginPrisma } from "../services/api";
-import type { UserSession } from "../types/prisma";
+import { enterDemoSession, loginLive } from "../stores/prismaStore";
 
-const emit = defineEmits<{
-  (e: "authenticated", session: UserSession): void;
-}>();
+function readRememberedNip(): string {
+  try {
+    return localStorage.getItem("prismaRememberedNip") || "";
+  } catch {
+    return "";
+  }
+}
 
-const username = ref("");
-const password = ref("");
+const remembered = readRememberedNip();
+const nip = ref(remembered);
+const passcode = ref("");
+const rememberNip = ref(Boolean(remembered));
 const loading = ref(false);
 const errorMsg = ref("");
 
 async function handleSubmit() {
+  if (!nip.value.trim() || !passcode.value.trim()) {
+    errorMsg.value = "NIP dan Passcode wajib diisi.";
+    return;
+  }
   errorMsg.value = "";
   loading.value = true;
   try {
-    const session = await loginPrisma(username.value.trim(), password.value);
-    emit("authenticated", session);
+    await loginLive(nip.value.trim(), passcode.value.trim(), rememberNip.value);
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : "Gagal masuk ke PRISMA";
+    errorMsg.value = err instanceof Error ? err.message : "Gagal masuk ke PRISMA.";
   } finally {
     loading.value = false;
   }
-}
-
-function enterDemoMode() {
-  emit("authenticated", {
-    username: "demo",
-    nama: "Achmad Dzulfikar",
-    jabatan: "Kepala Seksi Kredit",
-    cabang: "Gondang"
-  });
 }
 </script>
 
@@ -44,23 +43,40 @@ function enterDemoMode() {
 
       <form class="login-form" @submit.prevent="handleSubmit">
         <label class="field">
-          <span>Username</span>
-          <input v-model="username" type="text" autocomplete="username" required />
+          <span>NIP / Username</span>
+          <input
+            v-model="nip"
+            type="text"
+            autocomplete="username"
+            placeholder="Masukkan NIP"
+            required
+          />
         </label>
 
         <label class="field">
-          <span>Kata Sandi</span>
-          <input v-model="password" type="password" autocomplete="current-password" required />
+          <span>Passcode</span>
+          <input
+            v-model="passcode"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Masukkan Passcode"
+            required
+          />
         </label>
 
-        <p v-if="errorMsg" class="error-text">{{ errorMsg }}</p>
+        <label class="remember-row">
+          <input v-model="rememberNip" type="checkbox" />
+          <span>Ingat NIP saya di perangkat ini</span>
+        </label>
+
+        <p v-if="errorMsg" class="error-text" role="alert">{{ errorMsg }}</p>
 
         <button type="submit" class="btn-primary" :disabled="loading">
-          {{ loading ? "Memeriksa akun..." : "Masuk ke PRISMA" }}
+          {{ loading ? "Memverifikasi ke Code.gs..." : "Masuk ke PRISMA" }}
         </button>
 
-        <button type="button" class="btn-ghost" @click="enterDemoMode">
-          Buka Pratinjau Dashboard (Mode Demo)
+        <button type="button" class="btn-ghost" :disabled="loading" @click="enterDemoSession">
+          Buka Pratinjau (Mode Demo)
         </button>
       </form>
     </section>
@@ -129,10 +145,22 @@ h1 {
   font-size: 14px;
 }
 
+.remember-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
 .error-text {
   margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(220, 38, 38, 0.12);
+  color: #ef4444;
   font-size: 12.5px;
-  color: #dc2626;
 }
 
 .btn-primary,
@@ -149,6 +177,11 @@ h1 {
   border: none;
   background: var(--text-primary);
   color: var(--bg-page);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .btn-ghost {

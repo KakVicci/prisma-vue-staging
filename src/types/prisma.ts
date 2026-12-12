@@ -1,11 +1,61 @@
 export type KolektibilitasKode = "1" | "2" | "3" | "4" | "5";
 
+export type PrismaModuleId =
+  | "dashboard"
+  | "collection"
+  | "potensi"
+  | "estimasi-npl"
+  | "pipeline"
+  | "simulasi"
+  | "restrukturisasi"
+  | "rute"
+  | "ai"
+  | "administrasi"
+  | "settings";
+
+export interface PrismaNavItem {
+  id: PrismaModuleId;
+  label: string;
+  group: "Utama" | "Kredit & Collection" | "Operasional";
+  fase: 1 | 2 | 3 | 4 | 5;
+  icon: string;
+}
+
 export interface UserSession {
-  username: string;
+  nip: string;
   nama: string;
   jabatan: string;
-  cabang: string;
+  role: string;
+  cabangAkses: string;
+  tipeUser: "pro" | "basic";
+  token: string;
+  isDemo?: boolean;
+}
+
+export interface LoginRpcResponse {
+  status?: boolean;
+  pesan?: string;
+  namaAO?: string;
+  nama?: string;
+  nip?: string;
+  jabatan?: string;
+  roleLevel?: string;
+  role?: string;
+  kodeCabang?: string;
+  cabang?: string;
   token?: string;
+  tipeUser?: string;
+  kuotaAI?: unknown;
+  bootstrapData?: BootstrapRpcResponse;
+}
+
+export interface BootstrapRpcResponse {
+  status?: boolean;
+  execDash?: Record<string, unknown>;
+  pipeline?: unknown[];
+  janji?: unknown[];
+  logTagihMap?: Record<string, unknown>;
+  collectionData?: unknown[][];
 }
 
 export interface HeroMetric {
@@ -47,8 +97,7 @@ export interface EvaluasiPokokResult {
 }
 
 /**
- * Contoh logika bisnis PRISMA (Lapis 1 + Lapis 2) dalam TypeScript murni.
- * Mudah diuji otomatis dan terlindungi dari salah tipe data.
+ * Logika evaluasi jatuh tempo pokok PRISMA (Lapis 1 + Lapis 2) dalam TypeScript murni.
  */
 export function evaluasiJatuhTempoPokok(
   d: DebiturPokokInput,
@@ -61,12 +110,10 @@ export function evaluasiJatuhTempoPokok(
 
   const sudahLewatSiklus = hariIni.getDate() >= realDate.getDate();
 
-  // Lapis 1: Siklus tanggal angsuran sudah lewat & tunggakan pokok <= 0
   if (sudahLewatSiklus && d.tPokok <= 0) {
     return { terbayar: true, lapis: 1, alasan: "Lapis 1: Lewat tanggal jatuh tempo & tPokok = 0" };
   }
 
-  // Lapis 2: Non-restruk bayar pokok lebih awal sebelum tanggal siklus
   if (!d.isRestruk && d.plafond > 0 && d.tPokok <= 0) {
     const bulanBerjalan =
       (hariIni.getFullYear() - realDate.getFullYear()) * 12 +

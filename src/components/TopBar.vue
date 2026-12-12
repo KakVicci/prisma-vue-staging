@@ -1,14 +1,24 @@
 <script setup lang="ts">
-defineProps<{
-  cabang: string;
-  notifCount: number;
-  isDark: boolean;
-}>();
+import { computed } from "vue";
+import {
+  datasetCounts,
+  prismaStore,
+  setSelectedCabang,
+  syncDatabase,
+  toggleTheme
+} from "../stores/prismaStore";
 
-defineEmits<{
-  (e: "toggle-theme"): void;
-  (e: "open-profile"): void;
-}>();
+const initial = computed(() => {
+  const n = prismaStore.session?.nama || "U";
+  return n.trim().charAt(0).toUpperCase() || "U";
+});
+
+const isSyncing = computed(() => prismaStore.syncStatus === "syncing");
+
+function onBranchChange(e: Event) {
+  const val = (e.target as HTMLSelectElement).value;
+  setSelectedCabang(val);
+}
 </script>
 
 <template>
@@ -16,31 +26,73 @@ defineEmits<{
     <div class="top-bar-inner">
       <div class="left-group">
         <span class="brand-mark">PRISMA</span>
-        <span class="branch-pill">{{ cabang }}</span>
+        <select
+          class="branch-select"
+          :value="prismaStore.selectedCabang"
+          aria-label="Filter cabang"
+          @change="onBranchChange"
+        >
+          <option
+            v-for="cab in prismaStore.availableCabang"
+            :key="cab"
+            :value="cab"
+          >
+            {{ cab === "ALL" ? "Semua Cabang" : cab }}
+          </option>
+          <option
+            v-if="!prismaStore.availableCabang.includes(prismaStore.selectedCabang)"
+            :value="prismaStore.selectedCabang"
+          >
+            {{ prismaStore.selectedCabang }}
+          </option>
+        </select>
       </div>
 
       <div class="right-group">
+        <!-- Tombol Sync hanya tampil di desktop; di mobile dipindah ke Profil (standar V262) -->
+        <button
+          type="button"
+          class="sync-desktop-btn"
+          :disabled="isSyncing"
+          @click="syncDatabase(true)"
+        >
+          <span :class="{ spin: isSyncing }">↻</span>
+          <span>{{ isSyncing ? "Menyinkronkan..." : "Sync DB" }}</span>
+        </button>
+
         <button
           type="button"
           class="icon-btn"
-          :aria-label="isDark ? 'Mode Terang' : 'Mode Gelap'"
-          @click="$emit('toggle-theme')"
+          :aria-label="prismaStore.isDark ? 'Mode Terang' : 'Mode Gelap'"
+          @click="toggleTheme"
         >
-          {{ isDark ? "☀" : "☾" }}
+          {{ prismaStore.isDark ? "☀" : "☾" }}
         </button>
 
-        <button type="button" class="icon-btn notif-btn" aria-label="Notifikasi">
+        <button
+          type="button"
+          class="icon-btn notif-btn"
+          aria-label="Janji Bayar"
+          @click="prismaStore.activeModule = 'collection'"
+        >
           🔔
-          <span v-if="notifCount > 0" class="notif-badge tabular-num">{{ notifCount }}</span>
+          <span v-if="datasetCounts.janji > 0" class="notif-badge tabular-num">
+            {{ datasetCounts.janji }}
+          </span>
         </button>
 
         <button
           type="button"
-          class="icon-btn"
+          class="icon-btn avatar-btn"
           aria-label="Profil & Sinkronisasi"
-          @click="$emit('open-profile')"
+          @click="prismaStore.profileModalOpen = true"
         >
-          👤
+          <span>{{ initial }}</span>
+          <span
+            class="sync-indicator"
+            :class="prismaStore.syncStatus"
+            aria-hidden="true"
+          />
         </button>
       </div>
     </div>
@@ -48,7 +100,6 @@ defineEmits<{
 </template>
 
 <style scoped>
-/* CSS otomatis terisolasi ke TopBar.vue — aman dari konflik & 0 !important */
 .top-bar {
   position: sticky;
   top: 0;
@@ -62,8 +113,6 @@ defineEmits<{
 
 .top-bar-inner {
   height: var(--topbar-h);
-  max-width: 1120px;
-  margin: 0 auto;
   padding: 0 16px;
   display: flex;
   align-items: center;
@@ -84,13 +133,56 @@ defineEmits<{
   letter-spacing: 0.08em;
 }
 
-.branch-pill {
-  padding: 5px 12px;
+@media (min-width: 992px) {
+  .brand-mark {
+    display: none;
+  }
+}
+
+.branch-select {
+  height: 36px;
+  padding: 0 12px;
   border-radius: 999px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.sync-desktop-btn {
+  display: none;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .sync-desktop-btn {
+    display: inline-flex;
+  }
+}
+
+.spin {
+  display: inline-block;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .icon-btn {
@@ -105,7 +197,8 @@ defineEmits<{
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .notif-badge {
@@ -123,5 +216,28 @@ defineEmits<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.sync-indicator {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 2px solid var(--bg-surface);
+  background: #9ca3af;
+}
+
+.sync-indicator.success {
+  background: #22c55e;
+}
+
+.sync-indicator.syncing {
+  background: #f59e0b;
+}
+
+.sync-indicator.error {
+  background: #ef4444;
 }
 </style>

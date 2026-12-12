@@ -1,19 +1,31 @@
 <script setup lang="ts">
-import { ref, watchEffect } from "vue";
+import { onMounted, watchEffect } from "vue";
 import LoginView from "./components/LoginView.vue";
+import SidebarNav from "./components/SidebarNav.vue";
 import TopBar from "./components/TopBar.vue";
+import BottomNav from "./components/BottomNav.vue";
+import ProfileModal from "./components/ProfileModal.vue";
 import HeroCarousel from "./components/HeroCarousel.vue";
 import NplCard from "./components/NplCard.vue";
-import type { HeroMetric, KolektibilitasRow, UserSession } from "./types/prisma";
-
-const isDark = ref(true);
-const session = ref<UserSession | null>(null);
-const showProfileNotice = ref(false);
+import ModulePlaceholder from "./components/ModulePlaceholder.vue";
+import {
+  datasetCounts,
+  prismaStore,
+  syncDatabase
+} from "./stores/prismaStore";
+import type { HeroMetric, KolektibilitasRow } from "./types/prisma";
 
 watchEffect(() => {
-  document.documentElement.setAttribute("data-theme", isDark.value ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", prismaStore.isDark ? "dark" : "light");
 });
 
+onMounted(() => {
+  if (prismaStore.session && !prismaStore.session.isDemo && prismaStore.collectionRows.length === 0) {
+    void syncDatabase(false);
+  }
+});
+
+// Data pratinjau Dashboard (akan dihubungkan 100% ke prismaStore.execDash pada Fase 2)
 const heroMetrics: HeroMetric[] = [
   {
     id: "baki-debet",
@@ -49,52 +61,84 @@ const nplRows: KolektibilitasRow[] = [
 </script>
 
 <template>
-  <LoginView v-if="!session" @authenticated="session = $event" />
+  <LoginView v-if="!prismaStore.session" />
 
-  <div v-else class="app-shell">
-    <TopBar
-      :cabang="session.cabang"
-      :notif-count="4"
-      :is-dark="isDark"
-      @toggle-theme="isDark = !isDark"
-      @open-profile="showProfileNotice = !showProfileNotice"
-    />
+  <div v-else class="app-layout">
+    <SidebarNav />
 
-    <main class="main-container">
-      <div class="greeting">
-        <span class="status-dot" />
-        <span>Selamat Malam, <strong>{{ session.nama }}</strong></span>
-      </div>
+    <div class="app-body">
+      <TopBar />
 
-      <div v-if="showProfileNotice" class="profile-banner">
-        <span>Sinkronisasi database &amp; keluar akun ditempatkan rapi di panel Profil.</span>
-        <button type="button" class="btn-logout" @click="session = null">Keluar</button>
-      </div>
+      <main class="main-container">
+        <div class="top-status-row">
+          <div class="greeting">
+            <span class="status-dot" :class="prismaStore.syncStatus" />
+            <span>Halo, <strong>{{ prismaStore.session.nama }}</strong></span>
+          </div>
 
-      <HeroCarousel :items="heroMetrics" />
-      <NplCard :npl-gross="2.12" :rows="nplRows" />
-    </main>
+          <div class="sync-chip tabular-num">
+            <span v-if="prismaStore.syncStatus === 'syncing'">Menyinkronkan Code.gs...</span>
+            <span v-else-if="prismaStore.session.isDemo">Mode Demo</span>
+            <span v-else>
+              Live: {{ datasetCounts.debitur }} debitur • {{ prismaStore.lastSyncedAt || "Siap" }}
+            </span>
+          </div>
+        </div>
+
+        <template v-if="prismaStore.activeModule === 'dashboard'">
+          <HeroCarousel :items="heroMetrics" />
+          <NplCard :npl-gross="2.12" :rows="nplRows" />
+        </template>
+
+        <ModulePlaceholder v-else />
+      </main>
+    </div>
+
+    <BottomNav />
+    <ProfileModal />
   </div>
 </template>
 
 <style scoped>
-.app-shell {
+.app-layout {
   min-height: 100dvh;
-  padding-bottom: max(24px, var(--safe-bottom));
+  display: flex;
+}
+
+.app-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .main-container {
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 16px 16px calc(88px + var(--safe-bottom));
+}
+
+@media (min-width: 992px) {
+  .main-container {
+    padding: 20px 24px 32px;
+  }
+}
+
+.top-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .greeting {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
-  margin-bottom: 14px;
+  font-size: 15.5px;
 }
 
 .status-dot {
@@ -104,28 +148,20 @@ const nplRows: KolektibilitasRow[] = [
   background: #22c55e;
 }
 
-.profile-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-  border-radius: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  font-size: 12.5px;
+.status-dot.syncing {
+  background: #f59e0b;
 }
 
-.btn-logout {
+.status-dot.error {
+  background: #ef4444;
+}
+
+.sync-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  background: transparent;
-  color: var(--text-primary);
-  border-radius: 10px;
-  padding: 6px 12px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--text-secondary);
 }
 </style>

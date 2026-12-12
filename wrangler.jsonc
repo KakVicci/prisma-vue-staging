@@ -7,6 +7,6 @@
     "binding": "ASSETS"
   },
   "vars": {
-    "GAS_API_URL": "PASTE_URL_WEB_APP_EXEC_ANDA_DI_SINI"
+    "GAS_API_URL": "https://script.google.com/macros/s/AKfycbxQWM-qRqZQRCRvJeMOLvq8YhD3rAwldhvgTPAZbB5DDKUMCSOvR3S3AC7B14kEgKOQ/exec"
   }
 }
