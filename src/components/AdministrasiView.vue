@@ -92,7 +92,7 @@ async function generateSurat() {
       alamat: d.alamat,
       kecamatan: d.kecamatan,
       cabang: d.cabang,
-      ao: d.ao,
+      ao: prismaStore.session?.nama || "",
       plafond: d.plafond,
       baki: d.baki,
       tPokok: d.tPokok,
