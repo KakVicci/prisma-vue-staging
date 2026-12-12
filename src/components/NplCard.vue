@@ -30,9 +30,9 @@ const ringData = computed(() => {
     };
   };
   return [
-    ring(52, lancar, "#4ade80"),
-    ring(40, dpk, "#facc15"),
-    ring(28, Math.min(100, npl * 5), "#f87171")
+    ring(54, lancar, "#22c55e"),
+    ring(43, dpk, "#f59e0b"),
+    ring(32, Math.min(100, npl * 5), "#ef4444")
   ];
 });
 </script>
@@ -40,47 +40,56 @@ const ringData = computed(() => {
 <template>
   <section class="npl-card">
     <div class="npl-header">
-      <h2>Rasio NPL (%)</h2>
+      <div>
+        <h2>Rasio NPL (%) &amp; Kualitas Kolektibilitas</h2>
+        <p class="npl-sub">Komposisi portofolio kredit berdasarkan baki debet aktif</p>
+      </div>
       <span class="health-pill" :class="healthStatus.cls">{{ healthStatus.label }}</span>
     </div>
 
     <div class="npl-body">
       <div class="ring-col">
-        <svg class="ring-svg" viewBox="0 0 130 130" aria-label="Grafik cincin kolektibilitas">
-          <g transform="rotate(-90 65 65)">
-            <template v-for="item in ringData" :key="item.r">
-              <circle
-                cx="65"
-                cy="65"
-                :r="item.r"
-                fill="none"
-                stroke="var(--bg-surface-soft)"
-                stroke-width="8"
-              />
-              <circle
-                cx="65"
-                cy="65"
-                :r="item.r"
-                fill="none"
-                :stroke="item.color"
-                stroke-width="8"
-                stroke-linecap="round"
-                :stroke-dasharray="item.c"
-                :stroke-dashoffset="item.offset"
-              />
-            </template>
-          </g>
-        </svg>
+        <div class="ring-stage">
+          <svg class="ring-svg" viewBox="0 0 136 136" aria-label="Grafik cincin kolektibilitas">
+            <g transform="rotate(-90 68 68)">
+              <template v-for="item in ringData" :key="item.r">
+                <circle
+                  cx="68"
+                  cy="68"
+                  :r="item.r"
+                  fill="none"
+                  stroke="var(--bg-surface-soft)"
+                  stroke-width="7.5"
+                />
+                <circle
+                  cx="68"
+                  cy="68"
+                  :r="item.r"
+                  fill="none"
+                  :stroke="item.color"
+                  stroke-width="7.5"
+                  stroke-linecap="round"
+                  :stroke-dasharray="item.c"
+                  :stroke-dashoffset="item.offset"
+                />
+              </template>
+            </g>
+          </svg>
+          <div class="ring-center tabular-num">
+            <span class="center-lbl">NPL</span>
+            <strong>{{ nplGross.toFixed(2).replace(".", ",") }}%</strong>
+          </div>
+        </div>
 
         <div class="ring-pills">
           <div class="ring-pill tabular-num">
-            <span>RR: <strong>{{ rrVal.toFixed(2) }}%</strong></span>
-            <span>•</span>
-            <span>LAR: <strong>{{ larVal.toFixed(2) }}%</strong></span>
+            <span>RR: <strong>{{ rrVal.toFixed(2).replace(".", ",") }}%</strong></span>
+            <span class="sep">•</span>
+            <span>LAR: <strong>{{ larVal.toFixed(2).replace(".", ",") }}%</strong></span>
           </div>
           <div class="ring-pill npl-gross tabular-num">
             <span>NPL GROSS:</span>
-            <strong>{{ nplGross.toFixed(2) }}%</strong>
+            <strong :class="healthStatus.cls">{{ nplGross.toFixed(2).replace(".", ",") }}%</strong>
           </div>
         </div>
       </div>
@@ -90,9 +99,9 @@ const ringData = computed(() => {
           <div class="kol-row-top">
             <span class="kol-name">
               <span class="kol-dot" :style="{ background: row.warnaDot }" />
-              {{ row.label }}
+              <span>{{ row.label }}</span>
             </span>
-            <strong class="kol-pct tabular-num">{{ row.persen.toFixed(2) }}%</strong>
+            <strong class="kol-pct tabular-num">{{ row.persen.toFixed(2).replace(".", ",") }}%</strong>
           </div>
 
           <div class="kol-row-sub">
@@ -116,57 +125,65 @@ const ringData = computed(() => {
 .npl-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: 20px;
+  border-radius: 18px;
   padding: 18px;
+  box-shadow: var(--shadow-soft);
 }
 
 .npl-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .npl-header h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
+}
+
+.npl-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .health-pill {
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
+  flex-shrink: 0;
 }
 
 .health-pill.good {
   background: rgba(34, 197, 94, 0.14);
-  color: #22c55e;
+  color: #16a34a;
 }
 
 .health-pill.warn {
   background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
+  color: #d97706;
 }
 
 .health-pill.danger {
   background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  color: #dc2626;
 }
 
 .npl-body {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 18px;
+  gap: 20px;
   align-items: center;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 680px) {
   .npl-body {
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 22px;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
   }
 }
 
@@ -177,9 +194,37 @@ const ringData = computed(() => {
   gap: 12px;
 }
 
+.ring-stage {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  display: grid;
+  place-items: center;
+}
+
 .ring-svg {
-  width: 146px;
-  height: 146px;
+  width: 152px;
+  height: 152px;
+}
+
+.ring-center {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.center-lbl {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.ring-center strong {
+  font-size: 14px;
+  font-weight: 800;
 }
 
 .ring-pills {
@@ -198,12 +243,28 @@ const ringData = computed(() => {
   border-radius: 999px;
   background: var(--bg-page);
   border: 1px solid var(--border-hairline);
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-secondary);
 }
 
 .ring-pill strong {
   color: var(--text-primary);
+}
+
+.ring-pill strong.good {
+  color: #16a34a;
+}
+
+.ring-pill strong.warn {
+  color: #d97706;
+}
+
+.ring-pill strong.danger {
+  color: #dc2626;
+}
+
+.sep {
+  opacity: 0.4;
 }
 
 .kol-list {
@@ -226,7 +287,7 @@ const ringData = computed(() => {
 .kol-name {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -240,12 +301,13 @@ const ringData = computed(() => {
 
 .kol-pct {
   font-size: 13px;
+  font-weight: 700;
 }
 
 .kol-row-sub {
   margin-top: 2px;
   margin-bottom: 5px;
-  padding-left: 15px;
+  padding-left: 16px;
   font-size: 11.5px;
   color: var(--text-secondary);
 }
@@ -259,7 +321,7 @@ const ringData = computed(() => {
 }
 
 .kol-bar-track {
-  height: 4px;
+  height: 4.5px;
   border-radius: 999px;
   background: var(--bg-surface-soft);
   overflow: hidden;
