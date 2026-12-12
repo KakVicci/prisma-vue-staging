@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import prismaLogo from "../assets/favicon.svg";
+import PrismaIcon from "./PrismaIcon.vue";
 import {
   datasetCounts,
   prismaStore,
@@ -25,7 +27,11 @@ function onBranchChange(e: Event) {
   <header class="top-bar">
     <div class="top-bar-inner">
       <div class="left-group">
-        <span class="brand-mark">PRISMA</span>
+        <div class="mobile-brand">
+          <img :src="prismaLogo" alt="PRISMA" class="mobile-logo" />
+          <span class="brand-mark">PRISMA</span>
+        </div>
+
         <select
           class="branch-select"
           :value="prismaStore.selectedCabang"
@@ -49,14 +55,15 @@ function onBranchChange(e: Event) {
       </div>
 
       <div class="right-group">
-        <!-- Tombol Sync hanya tampil di desktop; di mobile dipindah ke Profil (standar V262) -->
         <button
           type="button"
           class="sync-desktop-btn"
           :disabled="isSyncing"
           @click="syncDatabase(true)"
         >
-          <span :class="{ spin: isSyncing }">↻</span>
+          <span class="sync-icon" :class="{ spin: isSyncing }">
+            <PrismaIcon name="sync" :size="15" />
+          </span>
           <span>{{ isSyncing ? "Menyinkronkan..." : "Sync DB" }}</span>
         </button>
 
@@ -66,7 +73,7 @@ function onBranchChange(e: Event) {
           :aria-label="prismaStore.isDark ? 'Mode Terang' : 'Mode Gelap'"
           @click="toggleTheme"
         >
-          {{ prismaStore.isDark ? "☀" : "☾" }}
+          <PrismaIcon :name="prismaStore.isDark ? 'sun' : 'moon'" :size="16" />
         </button>
 
         <button
@@ -75,7 +82,7 @@ function onBranchChange(e: Event) {
           aria-label="Janji Bayar"
           @click="prismaStore.activeModule = 'collection'"
         >
-          🔔
+          <PrismaIcon name="bell" :size="16" />
           <span v-if="datasetCounts.janji > 0" class="notif-badge tabular-num">
             {{ datasetCounts.janji }}
           </span>
@@ -105,9 +112,9 @@ function onBranchChange(e: Event) {
   top: 0;
   z-index: 40;
   padding-top: var(--safe-top);
-  background: color-mix(in srgb, var(--bg-page) 88%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bg-page) 86%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -127,21 +134,33 @@ function onBranchChange(e: Event) {
   gap: 8px;
 }
 
+.mobile-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mobile-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
 .brand-mark {
   font-weight: 700;
   font-size: 14px;
-  letter-spacing: 0.08em;
+  letter-spacing: -0.01em;
 }
 
 @media (min-width: 992px) {
-  .brand-mark {
+  .mobile-brand {
     display: none;
   }
 }
 
 .branch-select {
   height: 36px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: 999px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -155,7 +174,7 @@ function onBranchChange(e: Event) {
 .sync-desktop-btn {
   display: none;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: 999px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-surface);
@@ -164,8 +183,13 @@ function onBranchChange(e: Event) {
   font-size: 12.5px;
   font-weight: 600;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   cursor: pointer;
+}
+
+.sync-icon {
+  display: inline-flex;
+  align-items: center;
 }
 
 @media (min-width: 768px) {
@@ -175,7 +199,6 @@ function onBranchChange(e: Event) {
 }
 
 .spin {
-  display: inline-block;
   animation: spin 0.9s linear infinite;
 }
 

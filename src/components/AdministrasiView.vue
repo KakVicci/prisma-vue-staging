@@ -90,6 +90,7 @@ async function generateSurat() {
       norek: d.norek,
       nama: d.nama,
       alamat: d.alamat,
+      kelurahan: d.kelurahan,
       kecamatan: d.kecamatan,
       cabang: d.cabang,
       ao: prismaStore.session?.nama || "",
