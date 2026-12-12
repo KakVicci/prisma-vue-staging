@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import PrismaIcon from "./PrismaIcon.vue";
 import { rpcUbahPasscode } from "../services/gasClient";
 import {
   datasetCounts,
@@ -71,15 +72,10 @@ async function submitPasscode() {
 
 <template>
   <section class="settings-wrap">
-    <header class="section-head">
-      <h1>Pengaturan</h1>
-      <p class="sub">Preferensi tampilan, sinkronisasi database Google Sheets, dan keamanan akun PRISMA.</p>
-    </header>
-
     <div class="settings-grid">
       <div class="card">
-        <div class="card-title">Tampilan & Tema</div>
-        <p class="sub">Pilih tema antarmuka Editorial Monokrom untuk kenyamanan kerja siang atau malam.</p>
+        <div class="card-title">Tampilan &amp; Tema</div>
+        <p class="sub">Pilih tema Editorial Monokrom PRISMA untuk kenyamanan kerja siang atau malam.</p>
         <div class="theme-row">
           <button
             type="button"
@@ -87,7 +83,8 @@ async function submitPasscode() {
             :class="{ active: !prismaStore.isDark }"
             @click="setTheme(false)"
           >
-            ☀ Mode Terang
+            <PrismaIcon name="sun" :size="15" />
+            <span>Mode Terang</span>
           </button>
           <button
             type="button"
@@ -95,13 +92,14 @@ async function submitPasscode() {
             :class="{ active: prismaStore.isDark }"
             @click="setTheme(true)"
           >
-            ☾ Mode Gelap
+            <PrismaIcon name="moon" :size="15" />
+            <span>Mode Gelap</span>
           </button>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title">Sesi & Sinkronisasi Database</div>
+        <div class="card-title">Sesi &amp; Sinkronisasi Database</div>
         <div class="meta-grid tabular-num">
           <div class="meta-box">
             <span>Pengguna</span>
@@ -128,7 +126,8 @@ async function submitPasscode() {
             :disabled="prismaStore.syncStatus === 'syncing'"
             @click="syncDatabase(true)"
           >
-            {{ prismaStore.syncStatus === "syncing" ? "Menyinkronkan..." : "Sinkronkan DB Sekarang" }}
+            <PrismaIcon name="sync" :size="14" />
+            <span>{{ prismaStore.syncStatus === "syncing" ? "Menyinkronkan..." : "Sinkronkan DB Sekarang" }}</span>
           </button>
           <button type="button" class="btn-outline" @click="logoutSession()">
             Keluar Sesi
@@ -171,17 +170,11 @@ async function submitPasscode() {
 .settings-wrap {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.section-head h1 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
+  gap: 14px;
 }
 
 .sub {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 13px;
   color: var(--text-secondary);
 }
@@ -205,15 +198,16 @@ async function submitPasscode() {
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: var(--shadow-soft);
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .card-title {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 
@@ -230,8 +224,12 @@ async function submitPasscode() {
   background: var(--bg-page);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   cursor: pointer;
 }
 
@@ -278,8 +276,11 @@ async function submitPasscode() {
   background: var(--text-primary);
   color: var(--bg-page);
   font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   cursor: pointer;
 }
 
@@ -295,7 +296,7 @@ async function submitPasscode() {
   background: transparent;
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -326,7 +327,7 @@ async function submitPasscode() {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
 }

@@ -32,7 +32,12 @@ function onScroll() {
 <template>
   <div class="kpi-swipe-wrap">
     <div ref="trackRef" class="kpi-swipe-track" @scroll.passive="onScroll">
-      <article v-for="item in items" :key="item.id" class="kpi-card" :class="item.tone || 'default'">
+      <article
+        v-for="(item, idx) in items"
+        :key="item.id"
+        class="kpi-card"
+        :class="[item.tone || 'default', { inverted: idx === 0 }]"
+      >
         <span class="kpi-label">{{ item.label }}</span>
         <strong class="kpi-val tabular-num">{{ item.value }}</strong>
         <span v-if="item.sub" class="kpi-sub tabular-num">{{ item.sub }}</span>
@@ -68,17 +73,24 @@ function onScroll() {
   display: none;
 }
 
-/* Efek peek seragam calc(100% - 14px) di mobile (standar V262), grid rapi di desktop */
 .kpi-card {
   flex: 0 0 calc(100% - 14px);
   scroll-snap-align: start;
-  padding: 14px 16px;
-  border-radius: 16px;
+  padding: 15px 16px;
+  border-radius: 18px;
   background: var(--bg-surface);
+  color: var(--text-primary);
   border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-soft);
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.kpi-card.inverted {
+  background: var(--bg-hero-card);
+  color: var(--text-hero-primary);
+  border-color: transparent;
 }
 
 @media (min-width: 768px) {
@@ -99,29 +111,39 @@ function onScroll() {
 
 .kpi-label {
   font-size: 11.5px;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
+.kpi-card.inverted .kpi-label {
+  color: var(--text-hero-muted);
+}
+
 .kpi-val {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .kpi-card.good .kpi-val {
-  color: #22c55e;
+  color: #16a34a;
 }
 
 .kpi-card.warn .kpi-val {
-  color: #f59e0b;
+  color: #d97706;
 }
 
 .kpi-card.danger .kpi-val {
-  color: #ef4444;
+  color: #dc2626;
 }
 
 .kpi-sub {
   font-size: 11.5px;
   color: var(--text-secondary);
+}
+
+.kpi-card.inverted .kpi-sub {
+  color: var(--text-hero-muted);
 }
 
 .dots {

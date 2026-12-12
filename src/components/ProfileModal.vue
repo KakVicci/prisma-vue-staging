@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import PrismaIcon from "./PrismaIcon.vue";
 import {
   datasetCounts,
   logoutSession,
@@ -72,7 +73,6 @@ function closeModal() {
         </p>
       </div>
 
-      <!-- Tombol Sync DB di Profil (konsisten untuk mobile & desktop seperti V262) -->
       <div class="actions">
         <button
           type="button"
@@ -80,7 +80,8 @@ function closeModal() {
           :disabled="isSyncing"
           @click="syncDatabase(true)"
         >
-          {{ isSyncing ? "Menyinkronkan Database..." : "↻ Sinkronisasi Database" }}
+          <PrismaIcon name="sync" :size="15" :class="{ spin: isSyncing }" />
+          <span>{{ isSyncing ? "Menyinkronkan Database..." : "Sinkronisasi Database" }}</span>
         </button>
 
         <button type="button" class="btn-logout" @click="logoutSession">
@@ -96,7 +97,9 @@ function closeModal() {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0.58);
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -108,7 +111,8 @@ function closeModal() {
   border-radius: 22px;
   padding: 22px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
 }
 
 .profile-head {
@@ -120,22 +124,23 @@ function closeModal() {
 }
 
 .profile-head h3 {
-  margin: 0 0 4px;
-  font-size: 17px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .sub-meta {
-  margin: 0;
-  font-size: 12.5px;
+  margin: 3px 0 0;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
 .close-btn {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
   border: 1px solid var(--border-hairline);
-  background: transparent;
+  background: var(--bg-surface-soft);
   color: var(--text-primary);
   cursor: pointer;
 }
@@ -144,74 +149,73 @@ function closeModal() {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .meta-pill {
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--bg-surface-soft);
-  font-size: 11.5px;
+  border: 1px solid var(--border-hairline);
+  font-size: 11px;
   font-weight: 600;
 }
 
 .sync-box {
-  padding: 14px;
-  border-radius: 16px;
+  padding: 13px;
+  border-radius: 14px;
   background: var(--bg-page);
   border: 1px solid var(--border-hairline);
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .sync-box-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 12px;
   margin-bottom: 10px;
 }
 
 .sync-time {
-  font-size: 11.5px;
   color: var(--text-secondary);
+  font-size: 11px;
 }
 
 .counts-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
 }
 
 .count-cell {
   padding: 8px 6px;
   border-radius: 10px;
   background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .count-label {
-  display: block;
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--text-secondary);
-  margin-bottom: 2px;
 }
 
 .count-cell strong {
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .sync-msg {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-secondary);
 }
 
 .sync-msg.error {
-  color: #ef4444;
-}
-
-.sync-msg.success {
-  color: #16a34a;
+  color: #dc2626;
 }
 
 .actions {
@@ -222,11 +226,15 @@ function closeModal() {
 
 .btn-sync,
 .btn-logout {
-  height: 44px;
+  height: 42px;
   border-radius: 12px;
   font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   cursor: pointer;
 }
 
@@ -242,8 +250,18 @@ function closeModal() {
 }
 
 .btn-logout {
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  border: 1px solid color-mix(in srgb, #ef4444 35%, transparent);
   background: transparent;
   color: #ef4444;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>

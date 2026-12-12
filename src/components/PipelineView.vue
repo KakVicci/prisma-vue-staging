@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import KpiSwipeStrip, { type KpiSwipeItem } from "./KpiSwipeStrip.vue";
+import PrismaIcon from "./PrismaIcon.vue";
 import { prismaStore } from "../stores/prismaStore";
 import {
   getCurrentBulanTahun,
@@ -28,16 +29,16 @@ const toastMsg = ref("");
 const stages = computed(() =>
   modePipe.value === "RESTRUKTURISASI"
     ? [
-        { id: "col-1", title: "01 Permohonan Restruk" },
-        { id: "col-2", title: "02 Analisa & Komite" },
-        { id: "col-3", title: "03 Direalisasi (Akad)" },
-        { id: "col-4", title: "04 Ditolak / Batal" }
+        { id: "col-1", title: "01 Permohonan Restruk", accent: "#64748b" },
+        { id: "col-2", title: "02 Analisa & Komite", accent: "#f59e0b" },
+        { id: "col-3", title: "03 Direalisasi (Akad)", accent: "#22c55e" },
+        { id: "col-4", title: "04 Ditolak / Batal", accent: "#ef4444" }
       ]
     : [
-        { id: "col-1", title: "01 Pengajuan" },
-        { id: "col-2", title: "02 Survey & 5C" },
-        { id: "col-3", title: "03 Direalisasi" },
-        { id: "col-4", title: "04 Ditolak" }
+        { id: "col-1", title: "01 Pengajuan", accent: "#64748b" },
+        { id: "col-2", title: "02 Survey & 5C", accent: "#f59e0b" },
+        { id: "col-3", title: "03 Direalisasi", accent: "#22c55e" },
+        { id: "col-4", title: "04 Ditolak", accent: "#ef4444" }
       ]
 );
 
@@ -70,6 +71,10 @@ const byStage = computed(() => {
   }
   return map;
 });
+
+function stageSum(colId: string): number {
+  return (byStage.value[colId] || []).reduce((acc, item) => acc + item.plafond, 0);
+}
 
 const kpiItems = computed<KpiSwipeItem[]>(() => {
   const sum = (list: PipeCard[]) => list.reduce((a, b) => a + b.plafond, 0);
@@ -147,7 +152,8 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
       <div class="right-controls">
         <input v-model="bulan" type="month" aria-label="Pilih bulan pipeline" @change="muatUlangPipeline" />
         <button type="button" class="btn-reload" :disabled="loading" @click="muatUlangPipeline">
-          {{ loading ? "Memuat..." : "↻ Muat" }}
+          <PrismaIcon name="sync" :size="14" :class="{ spin: loading }" />
+          <span>{{ loading ? "Memuat..." : "Muat Ulang" }}</span>
         </button>
       </div>
     </div>
@@ -158,51 +164,56 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
 
     <div class="kanban-grid">
       <div v-for="(stage, sIdx) in stages" :key="stage.id" class="kanban-col">
-        <header class="col-head">
-          <h3>{{ stage.title }}</h3>
+        <header class="col-head" :style="{ borderTopColor: stage.accent }">
+          <div>
+            <h3>{{ stage.title }}</h3>
+            <span class="col-sum tabular-num">{{ formatRpRingkas(stageSum(stage.id)) }}</span>
+          </div>
           <span class="col-count tabular-num">{{ byStage[stage.id].length }}</span>
         </header>
 
-        <div v-if="byStage[stage.id].length === 0" class="col-empty">Belum ada berkas.</div>
+        <div class="col-body">
+          <div v-if="byStage[stage.id].length === 0" class="col-empty">Belum ada berkas.</div>
 
-        <article v-for="card in byStage[stage.id]" :key="card.id" class="pipe-card">
-          <div class="card-top">
-            <strong>{{ card.nama }}</strong>
-            <span class="badge-pill">{{ card.statusBadge }}</span>
-          </div>
-          <div class="card-val tabular-num">{{ formatRpRingkas(card.plafond) }}</div>
-          <div class="card-meta tabular-num">
-            <span>AO: {{ card.ao }}</span>
-            <span>{{ card.tanggal }}</span>
-          </div>
+          <article v-for="card in byStage[stage.id]" :key="card.id" class="pipe-card">
+            <div class="card-top">
+              <strong>{{ card.nama }}</strong>
+              <span class="badge-pill">{{ card.statusBadge }}</span>
+            </div>
+            <div class="card-val tabular-num">{{ formatRpRingkas(card.plafond) }}</div>
+            <div class="card-meta tabular-num">
+              <span>AO: {{ card.ao }}</span>
+              <span>{{ card.tanggal }}</span>
+            </div>
 
-          <div class="step-dock">
-            <button
-              v-if="sIdx > 0"
-              type="button"
-              class="step-btn"
-              @click="pindahTahap(card, stages[sIdx - 1].id)"
-            >
-              ← Mundur
-            </button>
-            <button
-              v-if="sIdx < 2"
-              type="button"
-              class="step-btn primary"
-              @click="pindahTahap(card, stages[sIdx + 1].id)"
-            >
-              Lanjut →
-            </button>
-            <button
-              v-if="stage.id !== 'col-4'"
-              type="button"
-              class="step-btn danger"
-              @click="pindahTahap(card, 'col-4')"
-            >
-              Tolak
-            </button>
-          </div>
-        </article>
+            <div class="step-dock">
+              <button
+                v-if="sIdx > 0"
+                type="button"
+                class="step-btn"
+                @click="pindahTahap(card, stages[sIdx - 1].id)"
+              >
+                ← Mundur
+              </button>
+              <button
+                v-if="sIdx < 2"
+                type="button"
+                class="step-btn primary"
+                @click="pindahTahap(card, stages[sIdx + 1].id)"
+              >
+                Lanjut →
+              </button>
+              <button
+                v-if="stage.id !== 'col-4'"
+                type="button"
+                class="step-btn danger"
+                @click="pindahTahap(card, 'col-4')"
+              >
+                Tolak
+              </button>
+            </div>
+          </article>
+        </div>
       </div>
     </div>
   </section>
@@ -215,7 +226,7 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .mode-tabs {
@@ -224,6 +235,7 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
   border-radius: 999px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-soft);
 }
 
 .mode-btn {
@@ -250,31 +262,50 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
   gap: 8px;
 }
 
-.right-controls input,
+.right-controls input {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+
 .btn-reload {
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 12px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-surface);
   color: var(--text-primary);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
 }
 
-.btn-reload {
-  cursor: pointer;
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .toast-bar {
   margin: 0 0 12px;
-  padding: 9px 12px;
+  padding: 9px 13px;
   border-radius: 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   font-size: 12.5px;
-  color: #22c55e;
 }
 
 .kanban-grid {
@@ -283,52 +314,64 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
   gap: 12px;
 }
 
-@media (min-width: 768px) {
-  .kanban-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
   .kanban-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
   }
 }
 
 .kanban-col {
-  padding: 14px;
-  border-radius: 18px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
 }
 
 .col-head {
+  padding: 13px 14px;
+  border-top: 3px solid var(--text-primary);
+  border-bottom: 1px solid var(--border-hairline);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-hairline);
 }
 
 .col-head h3 {
   margin: 0;
-  font-size: 13px;
-}
-
-.col-count {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--bg-surface-soft);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
+.col-sum {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.col-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--bg-surface-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.col-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
 .col-empty {
-  padding: 16px 8px;
+  padding: 20px 8px;
   text-align: center;
   font-size: 12px;
   color: var(--text-secondary);
@@ -339,6 +382,9 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
   border-radius: 14px;
   background: var(--bg-page);
   border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .card-top {
@@ -346,12 +392,7 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 4px;
-}
-
-.card-top strong {
   font-size: 13px;
-  line-height: 1.3;
 }
 
 .badge-pill {
@@ -359,14 +400,13 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
   border-radius: 999px;
   background: var(--bg-surface-soft);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .card-val {
   font-size: 14px;
-  font-weight: 700;
-  margin-bottom: 4px;
+  font-weight: 800;
 }
 
 .card-meta {
@@ -374,17 +414,18 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
   justify-content: space-between;
   font-size: 11px;
   color: var(--text-secondary);
-  margin-bottom: 10px;
 }
 
 .step-dock {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
+  margin-top: 4px;
 }
 
 .step-btn {
-  padding: 5px 9px;
+  flex: 1;
+  padding: 5px 8px;
   border-radius: 8px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-surface);
@@ -398,10 +439,10 @@ async function pindahTahap(card: PipeCard, targetColId: string) {
 .step-btn.primary {
   background: var(--text-primary);
   color: var(--bg-page);
-  border-color: transparent;
+  border-color: var(--text-primary);
 }
 
 .step-btn.danger {
-  color: #ef4444;
+  color: #dc2626;
 }
 </style>
