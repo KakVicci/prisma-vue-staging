@@ -230,6 +230,8 @@ async function simpanLog() {
   inset: 0;
   z-index: 65;
   background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
   padding: 14px;
@@ -244,6 +246,7 @@ async function simpanLog() {
   padding: 20px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-float);
 }
 
 .sheet-head {

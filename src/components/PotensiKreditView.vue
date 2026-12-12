@@ -175,10 +175,12 @@ const kpiItems = computed<KpiSwipeItem[]>(() => {
 }
 
 .pot-card {
-  padding: 14px;
-  border-radius: 16px;
+  padding: 15px;
+  border-radius: 18px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-soft);
+  transition: border-color var(--ease-editorial), transform var(--ease-editorial);
   cursor: pointer;
 }
 

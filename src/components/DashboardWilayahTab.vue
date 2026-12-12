@@ -45,8 +45,9 @@ const maxBaki = computed(() =>
 .wilayah-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: 20px;
+  border-radius: 18px;
   padding: 18px;
+  box-shadow: var(--shadow-soft);
 }
 
 .wilayah-head {

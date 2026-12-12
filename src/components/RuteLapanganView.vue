@@ -166,7 +166,7 @@ const multiMapsUrl = computed(() => {
   gap: 10px;
   padding: 12px 14px;
   margin-bottom: 12px;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--text-primary);
   color: var(--bg-page);
   font-size: 13px;
@@ -223,9 +223,10 @@ const multiMapsUrl = computed(() => {
 
 .stop-card {
   padding: 14px;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-soft);
   cursor: pointer;
 }
 
