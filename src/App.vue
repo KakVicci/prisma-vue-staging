@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, watchEffect } from "vue";
+import { computed, onMounted, watchEffect } from "vue";
 import LoginView from "./components/LoginView.vue";
 import SidebarNav from "./components/SidebarNav.vue";
 import TopBar from "./components/TopBar.vue";
 import BottomNav from "./components/BottomNav.vue";
 import ProfileModal from "./components/ProfileModal.vue";
+import PrismaIcon from "./components/PrismaIcon.vue";
 import DashboardView from "./components/DashboardView.vue";
 import CollectionView from "./components/CollectionView.vue";
 import PipelineView from "./components/PipelineView.vue";
@@ -16,10 +17,15 @@ import AiAssistantView from "./components/AiAssistantView.vue";
 import AdministrasiView from "./components/AdministrasiView.vue";
 import SettingsView from "./components/SettingsView.vue";
 import {
+  PRISMA_NAV_ITEMS,
   datasetCounts,
   prismaStore,
   syncDatabase
 } from "./stores/prismaStore";
+
+const currentModuleMeta = computed(() =>
+  PRISMA_NAV_ITEMS.find((item) => item.id === prismaStore.activeModule) || PRISMA_NAV_ITEMS[0]
+);
 
 watchEffect(() => {
   document.documentElement.setAttribute("data-theme", prismaStore.isDark ? "dark" : "light");
@@ -43,16 +49,24 @@ onMounted(() => {
 
       <main class="main-container">
         <div class="top-status-row">
-          <div class="greeting">
+          <div v-if="prismaStore.activeModule === 'dashboard'" class="greeting">
             <span class="status-dot" :class="prismaStore.syncStatus" />
             <span>Halo, <strong>{{ prismaStore.session.nama }}</strong></span>
           </div>
 
+          <div v-else class="module-heading">
+            <span class="mod-icon-badge">
+              <PrismaIcon :name="currentModuleMeta.id" :size="16" />
+            </span>
+            <strong>{{ currentModuleMeta.label }}</strong>
+          </div>
+
           <div class="sync-chip tabular-num">
+            <span class="chip-dot" :class="prismaStore.syncStatus" />
             <span v-if="prismaStore.syncStatus === 'syncing'">Menyinkronkan Code.gs...</span>
             <span v-else-if="prismaStore.session.isDemo">Mode Demo</span>
             <span v-else>
-              Live: {{ datasetCounts.debitur }} debitur • {{ prismaStore.lastSyncedAt || "Siap" }}
+              Live: {{ datasetCounts.debitur.toLocaleString("id-ID") }} debitur • {{ prismaStore.lastSyncedAt || "Siap" }}
             </span>
           </div>
         </div>
@@ -91,14 +105,14 @@ onMounted(() => {
 
 .main-container {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 16px 16px calc(88px + var(--safe-bottom));
 }
 
 @media (min-width: 992px) {
   .main-container {
-    padding: 20px 24px 32px;
+    padding: 20px 26px 36px;
   }
 }
 
@@ -107,38 +121,66 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .greeting {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15.5px;
+  font-size: 16px;
 }
 
-.status-dot {
-  width: 8px;
-  height: 8px;
+.module-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.mod-icon-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-soft);
+}
+
+.status-dot,
+.chip-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
   background: #22c55e;
+  flex-shrink: 0;
 }
 
-.status-dot.syncing {
+.status-dot.syncing,
+.chip-dot.syncing {
   background: #f59e0b;
 }
 
-.status-dot.error {
+.status-dot.error,
+.chip-dot.error {
   background: #ef4444;
 }
 
 .sync-chip {
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
   border-radius: 999px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   font-size: 11.5px;
   color: var(--text-secondary);
+  box-shadow: var(--shadow-soft);
 }
 </style>

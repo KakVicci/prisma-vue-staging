@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import PrismaIcon from "./PrismaIcon.vue";
 import { liveDashboardData, prismaStore } from "../stores/prismaStore";
 import { rpcPanggilAI } from "../services/gasClient";
 
@@ -15,7 +16,7 @@ const messages = ref<ChatTurn[]>([
   {
     id: 1,
     role: "assistant",
-    text: "Halo! Saya Asisten AI PRISMA. Pilih prompt cepat di bawah atau ketik pertanyaan tentang portofolio, penagihan, atau surat nasabah."
+    text: "Halo! Saya PRISMA AI. Pilih prompt cepat di bawah atau ketik pertanyaan mengenai strategi penagihan, analisa NPL, atau penyusunan surat nasabah."
   }
 ]);
 
@@ -56,7 +57,12 @@ async function kirim(teksOverride?: string) {
       const reply =
         typeof res === "string"
           ? res
-          : String((res as Record<string, unknown>)?.jawaban || (res as Record<string, unknown>)?.text || (res as Record<string, unknown>)?.pesan || JSON.stringify(res));
+          : String(
+              (res as Record<string, unknown>)?.jawaban ||
+                (res as Record<string, unknown>)?.text ||
+                (res as Record<string, unknown>)?.pesan ||
+                JSON.stringify(res)
+            );
       messages.value.push({ id: Date.now() + 1, role: "assistant", text: reply });
     }
   } catch (err) {
@@ -74,8 +80,14 @@ async function kirim(teksOverride?: string) {
 <template>
   <section class="ai-card">
     <header class="ai-head">
-      <h2>✦ Asisten AI PRISMA</h2>
-      <span class="badge">{{ (prismaStore.session?.tipeUser || "basic").toUpperCase() }}</span>
+      <div class="ai-title-row">
+        <span class="ai-badge-icon"><PrismaIcon name="ai" :size="16" /></span>
+        <div>
+          <h2>PRISMA AI</h2>
+          <p>Asisten cerdas berbasis konteks portofolio cabang aktif</p>
+        </div>
+      </div>
+      <span class="tier-badge">{{ (prismaStore.session?.tipeUser || "basic").toUpperCase() }}</span>
     </header>
 
     <div class="quick-row">
@@ -88,14 +100,16 @@ async function kirim(teksOverride?: string) {
       <div v-for="m in messages" :key="m.id" class="bubble" :class="m.role">
         <pre class="bubble-text">{{ m.text }}</pre>
       </div>
-      <div v-if="sending" class="bubble assistant">Menyusun jawaban...</div>
+      <div v-if="sending" class="bubble assistant">
+        <span class="typing">PRISMA AI sedang menyusun jawaban...</span>
+      </div>
     </div>
 
     <form class="chat-form" @submit.prevent="kirim()">
       <input
         v-model="input"
         type="text"
-        placeholder="Tanya analisa kredit, draft WA, atau strategi NPL..."
+        placeholder="Tanyakan strategi penagihan, analisa NPL, atau draft surat..."
         :disabled="sending"
       />
       <button type="submit" :disabled="sending || !input.trim()">Kirim</button>
@@ -105,48 +119,82 @@ async function kirim(teksOverride?: string) {
 
 <style scoped>
 .ai-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  border-radius: 20px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .ai-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+}
+
+.ai-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-badge-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--bg-hero-card);
+  color: var(--text-hero-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .ai-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.badge {
-  padding: 3px 9px;
+.ai-head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.tier-badge {
+  padding: 4px 10px;
   border-radius: 999px;
   background: var(--bg-surface-soft);
-  font-size: 11px;
+  border: 1px solid var(--border-hairline);
+  font-size: 10.5px;
   font-weight: 700;
 }
 
 .quick-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .quick-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .quick-btn {
-  padding: 7px 11px;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-page);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
 }
@@ -156,7 +204,7 @@ async function kirim(teksOverride?: string) {
   flex-direction: column;
   gap: 10px;
   min-height: 240px;
-  max-height: 52dvh;
+  max-height: 440px;
   overflow-y: auto;
   padding: 12px;
   border-radius: 14px;
@@ -165,17 +213,11 @@ async function kirim(teksOverride?: string) {
 }
 
 .bubble {
-  max-width: 88%;
+  max-width: 86%;
   padding: 10px 13px;
   border-radius: 14px;
   font-size: 13px;
   line-height: 1.5;
-}
-
-.bubble.user {
-  align-self: flex-end;
-  background: var(--text-primary);
-  color: var(--bg-page);
 }
 
 .bubble.assistant {
@@ -184,11 +226,21 @@ async function kirim(teksOverride?: string) {
   border: 1px solid var(--border-hairline);
 }
 
+.bubble.user {
+  align-self: flex-end;
+  background: var(--text-primary);
+  color: var(--bg-page);
+}
+
 .bubble-text {
   margin: 0;
-  font-family: inherit;
   white-space: pre-wrap;
-  word-break: break-word;
+  font-family: inherit;
+}
+
+.typing {
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .chat-form {
@@ -205,7 +257,7 @@ async function kirim(teksOverride?: string) {
   background: var(--bg-page);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .chat-form button {
@@ -217,7 +269,12 @@ async function kirim(teksOverride?: string) {
   color: var(--bg-page);
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+}
+
+.chat-form button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 </style>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import PrismaIcon from "./PrismaIcon.vue";
 import { rpcBuatSuratOtomatis } from "../services/gasClient";
 import { prismaStore } from "../stores/prismaStore";
 import {
@@ -9,12 +10,12 @@ import {
 } from "../utils/collectionParser";
 
 const TEMPLATES = [
-  { id: "SP I", label: "Surat Peringatan I (SP I)" },
-  { id: "SP II", label: "Surat Peringatan II (SP II)" },
-  { id: "SP III", label: "Surat Peringatan III (SP III)" },
-  { id: "SOMASI", label: "Surat Somasi / Teguran Hukum" },
-  { id: "PANGGILAN", label: "Surat Panggilan Debitur" },
-  { id: "BAST AGUNAN", label: "BAST Agunan" }
+  { id: "SP I", title: "SP I", sub: "Surat Peringatan 1" },
+  { id: "SP II", title: "SP II", sub: "Surat Peringatan 2" },
+  { id: "SP III", title: "SP III", sub: "Surat Peringatan 3" },
+  { id: "SOMASI", title: "Somasi", sub: "Teguran Hukum" },
+  { id: "PANGGILAN", title: "Panggilan", sub: "Undangan Debitur" },
+  { id: "BAST AGUNAN", title: "BAST Agunan", sub: "Serah Terima Jaminan" }
 ];
 
 const query = ref("");
@@ -148,14 +149,13 @@ async function generateSurat() {
 
 <template>
   <section class="admin-wrap">
-    <header class="section-head">
+    <div class="docstudio-banner">
       <div>
-        <h1>Administrasi & DocStudio</h1>
-        <p class="sub">
-          Generate surat resmi otomatis (SP I–III, Somasi, Panggilan, BAST Agunan) langsung ke Google Docs melalui Code.gs.
-        </p>
+        <div class="ds-eyebrow">DOCSTUDIO • PT BANK BPR JATIM CAB. TULUNGAGUNG (016)</div>
+        <h2>Generator Surat Resmi Otomatis</h2>
       </div>
-    </header>
+      <span class="ds-badge">Google Docs + Drive Archive</span>
+    </div>
 
     <div class="admin-grid">
       <div class="card">
@@ -168,7 +168,7 @@ async function generateSurat() {
         />
 
         <div v-if="filteredDebitur.length === 0" class="empty-box">
-          Belum ada data debitur termuat. Lakukan Sinkronisasi DB dari menu Profil/Pengaturan.
+          Belum ada data debitur termuat. Lakukan Sinkronisasi DB dari tombol Sync DB di kanan atas.
         </div>
 
         <div v-else class="deb-list">
@@ -190,15 +190,28 @@ async function generateSurat() {
       </div>
 
       <div class="card">
-        <div class="card-title">2. Konfigurasi Dokumen</div>
+        <div class="card-title">2. Pilih Template &amp; Generate</div>
+
+        <div class="tpl-grid">
+          <button
+            v-for="t in TEMPLATES"
+            :key="t.id"
+            type="button"
+            class="tpl-tile"
+            :class="{ active: jenisSurat === t.id }"
+            @click="jenisSurat = t.id"
+          >
+            <PrismaIcon name="administrasi" :size="15" />
+            <strong>{{ t.title }}</strong>
+            <span>{{ t.sub }}</span>
+          </button>
+        </div>
 
         <div v-if="selectedDebitur" class="selected-banner">
-          <div>
-            <strong>{{ selectedDebitur.nama }}</strong>
-            <div class="sub tabular-num">
-              {{ selectedDebitur.norek }} • Baki {{ formatRpBulat(selectedDebitur.baki) }} • Tunggakan
-              {{ formatRpBulat(selectedDebitur.tPokok + selectedDebitur.tBunga) }}
-            </div>
+          <strong>{{ selectedDebitur.nama }}</strong>
+          <div class="sub tabular-num">
+            {{ selectedDebitur.norek }} • Baki {{ formatRpBulat(selectedDebitur.baki) }} • Tunggakan
+            {{ formatRpBulat(selectedDebitur.tPokok + selectedDebitur.tBunga) }}
           </div>
         </div>
         <div v-else class="selected-banner muted">
@@ -206,13 +219,6 @@ async function generateSurat() {
         </div>
 
         <form class="doc-form" @submit.prevent="generateSurat">
-          <label class="field-group">
-            <span>Jenis Surat / Template</span>
-            <select v-model="jenisSurat" class="field-input">
-              <option v-for="t in TEMPLATES" :key="t.id" :value="t.id">{{ t.label }}</option>
-            </select>
-          </label>
-
           <div class="field-row">
             <label class="field-group">
               <span>Nomor Surat (Opsional)</span>
@@ -233,7 +239,7 @@ async function generateSurat() {
             <span>Catatan Tambahan (Opsional)</span>
             <textarea
               v-model="catatan"
-              rows="3"
+              rows="2"
               class="field-input"
               placeholder="Contoh: Batas penyelesaian 7 hari kerja, keterangan agunan, dll."
             />
@@ -265,19 +271,40 @@ async function generateSurat() {
 .admin-wrap {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-.section-head h1 {
-  margin: 0;
-  font-size: 20px;
+.docstudio-banner {
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--bg-hero-card);
+  color: var(--text-hero-primary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ds-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--text-hero-muted);
+}
+
+.docstudio-banner h2 {
+  margin: 3px 0 0;
+  font-size: 16px;
   font-weight: 700;
 }
 
-.sub {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--text-secondary);
+.ds-badge {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-hero-primary) 12%, transparent);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .admin-grid {
@@ -288,7 +315,7 @@ async function generateSurat() {
 
 @media (min-width: 900px) {
   .admin-grid {
-    grid-template-columns: 1fr 1.15fr;
+    grid-template-columns: 1fr 1.2fr;
     align-items: start;
   }
 }
@@ -296,8 +323,9 @@ async function generateSurat() {
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 16px;
+  box-shadow: var(--shadow-soft);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -308,6 +336,51 @@ async function generateSurat() {
   font-weight: 700;
 }
 
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 600px) {
+  .tpl-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.tpl-tile {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.tpl-tile strong {
+  font-size: 12.5px;
+}
+
+.tpl-tile span {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.tpl-tile.active {
+  background: var(--text-primary);
+  color: var(--bg-page);
+  border-color: var(--text-primary);
+}
+
+.tpl-tile.active span {
+  color: color-mix(in srgb, var(--bg-page) 72%, transparent);
+}
+
 .field-input {
   width: 100%;
   padding: 10px 12px;
@@ -316,14 +389,14 @@ async function generateSurat() {
   background: var(--bg-page);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .deb-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 400px;
+  max-height: 430px;
   overflow-y: auto;
 }
 
@@ -357,20 +430,20 @@ async function generateSurat() {
 }
 
 .deb-main strong {
-  font-size: 13.5px;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .deb-meta {
-  font-size: 11.5px;
+  font-size: 11px;
   opacity: 0.75;
 }
 
 .deb-baki {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   flex-shrink: 0;
 }
 
@@ -384,14 +457,20 @@ async function generateSurat() {
 }
 
 .selected-banner {
-  padding: 12px;
+  padding: 11px 12px;
   border-radius: 12px;
   background: var(--bg-surface-soft);
   border: 1px solid var(--border-hairline);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .selected-banner.muted {
+  color: var(--text-secondary);
+}
+
+.sub {
+  margin-top: 2px;
+  font-size: 11.5px;
   color: var(--text-secondary);
 }
 
@@ -417,7 +496,7 @@ async function generateSurat() {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -430,7 +509,7 @@ async function generateSurat() {
   color: var(--bg-page);
   font-family: inherit;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 

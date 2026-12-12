@@ -12,12 +12,23 @@ const bungaTahunan = ref(12);
 const metode = ref<"FLAT" | "ANUITAS" | "EFEKTIF">("FLAT");
 const graceBulan = ref(0);
 
+const presets = [
+  { label: "10 Jt", val: 10_000_000 },
+  { label: "25 Jt", val: 25_000_000 },
+  { label: "50 Jt", val: 50_000_000 },
+  { label: "100 Jt", val: 100_000_000 },
+  { label: "250 Jt", val: 250_000_000 }
+];
+
 const hasil = computed(() => {
   const P = Math.max(0, Number(plafond.value) || 0);
   const n = Math.max(1, Math.min(240, Math.round(Number(tenorBulan.value) || 12)));
   const rTahunan = Math.max(0, Number(bungaTahunan.value) || 0) / 100;
   const rBln = rTahunan / 12;
-  const grace = props.mode === "restrukturisasi" ? Math.max(0, Math.min(n - 1, Math.round(Number(graceBulan.value) || 0))) : 0;
+  const grace =
+    props.mode === "restrukturisasi"
+      ? Math.max(0, Math.min(n - 1, Math.round(Number(graceBulan.value) || 0)))
+      : 0;
   const nAktif = Math.max(1, n - grace);
 
   const jadwal: { bln: number; pokok: number; bunga: number; total: number; sisa: number }[] = [];
@@ -61,103 +72,222 @@ const hasil = computed(() => {
 
 <template>
   <section class="sim-wrap">
-    <div class="sim-card">
-      <h2>{{ mode === "restrukturisasi" ? "Simulasi Restrukturisasi Kredit" : "Kalkulator Simulasi Kredit" }}</h2>
+    <div class="sim-grid">
+      <!-- Panel Input V264 -->
+      <div class="sim-card">
+        <div class="card-head">
+          <h2>{{ mode === "restrukturisasi" ? "Parameter Restrukturisasi" : "Parameter Simulasi Kredit" }}</h2>
+          <div class="method-pills">
+            <button
+              v-for="m in (['FLAT', 'ANUITAS', 'EFEKTIF'] as const)"
+              :key="m"
+              type="button"
+              class="m-pill"
+              :class="{ active: metode === m }"
+              @click="metode = m"
+            >
+              {{ m === "EFEKTIF" ? "Efektif" : m === "ANUITAS" ? "Anuitas" : "Flat" }}
+            </button>
+          </div>
+        </div>
 
-      <div class="form-grid">
-        <label class="field">
-          <span>{{ mode === "restrukturisasi" ? "Sisa Baki Debet (Rp)" : "Plafond Kredit (Rp)" }}</span>
-          <input v-model.number="plafond" type="number" min="1000000" step="1000000" />
-        </label>
+        <div class="preset-row">
+          <button
+            v-for="p in presets"
+            :key="p.val"
+            type="button"
+            class="preset-chip tabular-num"
+            :class="{ active: plafond === p.val }"
+            @click="plafond = p.val"
+          >
+            {{ p.label }}
+          </button>
+        </div>
 
-        <label class="field">
-          <span>Jangka Waktu (Bulan)</span>
-          <input v-model.number="tenorBulan" type="number" min="1" max="240" />
-        </label>
+        <div class="form-grid">
+          <label class="field">
+            <span>{{ mode === "restrukturisasi" ? "Sisa Baki Debet (Rp)" : "Plafond Kredit (Rp)" }}</span>
+            <input v-model.number="plafond" type="number" min="1000000" step="1000000" />
+          </label>
 
-        <label class="field">
-          <span>Suku Bunga (% / Tahun)</span>
-          <input v-model.number="bungaTahunan" type="number" min="0" max="60" step="0.25" />
-        </label>
+          <label class="field">
+            <span>Jangka Waktu (Bulan)</span>
+            <input v-model.number="tenorBulan" type="number" min="1" max="240" />
+          </label>
 
-        <label class="field">
-          <span>Metode Perhitungan</span>
-          <select v-model="metode">
-            <option value="FLAT">Flat</option>
-            <option value="ANUITAS">Anuitas</option>
-            <option value="EFEKTIF">Efektif / Sliding</option>
-          </select>
-        </label>
+          <label class="field">
+            <span>Suku Bunga (% / Tahun)</span>
+            <input v-model.number="bungaTahunan" type="number" min="0" max="60" step="0.25" />
+          </label>
 
-        <label v-if="mode === 'restrukturisasi'" class="field">
-          <span>Grace Period Pokok (Bulan)</span>
-          <input v-model.number="graceBulan" type="number" min="0" :max="Math.max(0, tenorBulan - 1)" />
-        </label>
+          <label v-if="mode === 'restrukturisasi'" class="field">
+            <span>Grace Period Pokok (Bulan)</span>
+            <input v-model.number="graceBulan" type="number" min="0" :max="Math.max(0, tenorBulan - 1)" />
+          </label>
+        </div>
       </div>
 
-      <div class="summary-grid tabular-num">
-        <div class="sum-box primary">
-          <span>Angsuran per Bulan</span>
-          <strong>{{ formatRpBulat(hasil.angsuranPertama) }}</strong>
-        </div>
-        <div class="sum-box">
-          <span>Total Bunga</span>
-          <strong>{{ formatRpBulat(hasil.totalBunga) }}</strong>
-        </div>
-        <div class="sum-box">
-          <span>Total Pengembalian</span>
-          <strong>{{ formatRpBulat(hasil.totalBayar) }}</strong>
+      <!-- Ringkasan Inverted khas V264 -->
+      <div class="summary-card tabular-num">
+        <div class="sum-eyebrow">ESTIMASI ANGSURAN • {{ metode }}</div>
+        <div class="sum-hero">{{ formatRpBulat(hasil.angsuranPertama) }}</div>
+        <div class="sum-sub">per bulan ({{ tenorBulan }} bulan)</div>
+
+        <div class="sum-divider" />
+
+        <div class="sum-rows">
+          <div class="sum-row">
+            <span>Plafond / Pokok</span>
+            <strong>{{ formatRpBulat(plafond) }}</strong>
+          </div>
+          <div class="sum-row">
+            <span>Total Bunga</span>
+            <strong>{{ formatRpBulat(hasil.totalBunga) }}</strong>
+          </div>
+          <div class="sum-row">
+            <span>Total Pengembalian</span>
+            <strong>{{ formatRpBulat(hasil.totalBayar) }}</strong>
+          </div>
         </div>
       </div>
     </div>
 
+    <!-- Tabel Jadwal Angsuran -->
     <div class="table-card">
-      <table class="sched-table tabular-num">
-        <thead>
-          <tr>
-            <th>Bln</th>
-            <th class="num">Pokok</th>
-            <th class="num">Bunga</th>
-            <th class="num">Total Angsuran</th>
-            <th class="num">Sisa Baki</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="r in hasil.jadwal.slice(0, 60)" :key="r.bln">
-            <td>{{ r.bln }}</td>
-            <td class="num">{{ formatRpBulat(r.pokok) }}</td>
-            <td class="num">{{ formatRpBulat(r.bunga) }}</td>
-            <td class="num"><strong>{{ formatRpBulat(r.total) }}</strong></td>
-            <td class="num">{{ formatRpBulat(r.sisa) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-head">
+        <h3>Jadwal Angsuran ({{ hasil.jadwal.length }} Bulan)</h3>
+      </div>
+      <div class="table-scroll">
+        <table class="sched-table tabular-num">
+          <thead>
+            <tr>
+              <th>Bln</th>
+              <th class="num">Angsuran Pokok</th>
+              <th class="num">Angsuran Bunga</th>
+              <th class="num">Total Angsuran</th>
+              <th class="num">Sisa Baki Debet</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in hasil.jadwal" :key="row.bln">
+              <td>{{ row.bln }}</td>
+              <td class="num">{{ formatRpBulat(row.pokok) }}</td>
+              <td class="num">{{ formatRpBulat(row.bunga) }}</td>
+              <td class="num bold">{{ formatRpBulat(row.total) }}</td>
+              <td class="num muted">{{ formatRpBulat(row.sisa) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.sim-card {
-  padding: 20px;
-  border-radius: 20px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  margin-bottom: 14px;
+.sim-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.sim-card h2 {
-  margin: 0 0 14px;
-  font-size: 16px;
+.sim-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 900px) {
+  .sim-grid {
+    grid-template-columns: 1.35fr 0.9fr;
+  }
+}
+
+.sim-card,
+.table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft);
+}
+
+.sim-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.method-pills {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-hairline);
+  gap: 2px;
+}
+
+.m-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m-pill.active {
+  background: var(--text-primary);
+  color: var(--bg-page);
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preset-chip.active {
+  background: var(--text-primary);
+  color: var(--bg-page);
+  border-color: var(--text-primary);
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 12px;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 600px) {
   .form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -172,11 +302,10 @@ const hasil = computed(() => {
   color: var(--text-secondary);
 }
 
-.field input,
-.field select {
+.field input {
   height: 40px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-page);
   color: var(--text-primary);
@@ -184,46 +313,77 @@ const hasil = computed(() => {
   font-size: 13.5px;
 }
 
-.summary-grid {
-  display: grid;
-  grid-template-columns: 1fr;
+.summary-card {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--bg-hero-card);
+  color: var(--text-hero-primary);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.sum-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-hero-muted);
+  margin-bottom: 6px;
+}
+
+.sum-hero {
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.sum-sub {
+  font-size: 12px;
+  color: var(--text-hero-muted);
+  margin-top: 2px;
+}
+
+.sum-divider {
+  height: 1px;
+  background: color-mix(in srgb, var(--text-hero-muted) 25%, transparent);
+  margin: 16px 0;
+}
+
+.sum-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.sum-row {
+  display: flex;
+  justify-content: space-between;
   gap: 8px;
 }
 
-@media (min-width: 640px) {
-  .summary-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.sum-box {
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--bg-page);
-  border: 1px solid var(--border-hairline);
-}
-
-.sum-box.primary {
-  background: var(--text-primary);
-  color: var(--bg-page);
-}
-
-.sum-box span {
-  display: block;
-  font-size: 11px;
-  opacity: 0.78;
-  margin-bottom: 3px;
-}
-
-.sum-box strong {
-  font-size: 16px;
+.sum-row span {
+  color: var(--text-hero-muted);
 }
 
 .table-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: 18px;
-  overflow-x: auto;
+  overflow: hidden;
+}
+
+.table-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.table-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.table-scroll {
+  max-height: 420px;
+  overflow: auto;
 }
 
 .sched-table {
@@ -232,21 +392,34 @@ const hasil = computed(() => {
   font-size: 12.5px;
 }
 
-.sched-table th,
-.sched-table td {
-  padding: 9px 12px;
+.sched-table th {
+  position: sticky;
+  top: 0;
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-surface-soft);
   border-bottom: 1px solid var(--border-hairline);
+}
+
+.sched-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.sched-table th.num,
+.sched-table td.num {
+  text-align: right;
   white-space: nowrap;
 }
 
-.sched-table th {
-  font-size: 11px;
-  color: var(--text-secondary);
-  background: var(--bg-surface-soft);
-  text-align: left;
+.bold {
+  font-weight: 700;
 }
 
-.sched-table .num {
-  text-align: right;
+.muted {
+  color: var(--text-secondary);
 }
 </style>
