@@ -6,6 +6,7 @@ import TopBar from "./components/TopBar.vue";
 import BottomNav from "./components/BottomNav.vue";
 import ProfileModal from "./components/ProfileModal.vue";
 import DashboardView from "./components/DashboardView.vue";
+import CollectionView from "./components/CollectionView.vue";
 import ModulePlaceholder from "./components/ModulePlaceholder.vue";
 import {
   datasetCounts,
@@ -50,6 +51,7 @@ onMounted(() => {
         </div>
 
         <DashboardView v-if="prismaStore.activeModule === 'dashboard'" />
+        <CollectionView v-else-if="prismaStore.activeModule === 'collection'" />
         <ModulePlaceholder v-else />
       </main>
     </div>

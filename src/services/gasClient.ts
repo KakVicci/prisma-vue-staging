@@ -74,3 +74,7 @@ export function rpcGetCollectionData(token?: string) {
 export function rpcGetExecutiveDashboard(forceRefresh = true, token?: string) {
   return callGas<Record<string, unknown>>("getExecutiveDashboardData", [forceRefresh], token);
 }
+
+export function rpcCatatLogTagihan(payload: Record<string, unknown>, token?: string) {
+  return callGas<{ status?: boolean; pesan?: string }>("catatLogTagihanServer", [payload, token || readStoredToken()], token);
+}
