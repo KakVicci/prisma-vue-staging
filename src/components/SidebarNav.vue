@@ -1,21 +1,31 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { ref, watch } from "vue";
 import prismaLogo from "../assets/favicon.svg";
 import PrismaIcon from "./PrismaIcon.vue";
 import {
-  PRISMA_NAV_ITEMS,
   prismaStore,
-  setActiveModule
+  setActiveModule,
+  setTheme
 } from "../stores/prismaStore";
-import type { PrismaNavItem } from "../types/prisma";
+import type { PrismaModuleId } from "../types/prisma";
 
-const groups: PrismaNavItem["group"][] = ["Utama", "Kredit & Collection", "Operasional"];
+const kreditOpen = ref(true);
+const pipelineOpen = ref(false);
 
-const itemsByGroup = computed(() =>
-  groups.map((group) => ({
-    group,
-    items: PRISMA_NAV_ITEMS.filter((item) => item.group === group)
-  }))
+const kreditItems: { id: PrismaModuleId; label: string }[] = [
+  { id: "simulasi", label: "Simulasi Kredit" },
+  { id: "restrukturisasi", label: "Simulasi Restrukturisasi" },
+  { id: "potensi", label: "Potensi Kredit" },
+  { id: "estimasi-npl", label: "Pantau Kolektibilitas" }
+];
+
+watch(
+  () => prismaStore.activeModule,
+  (mod) => {
+    if (kreditItems.some((k) => k.id === mod)) kreditOpen.value = true;
+    if (mod === "pipeline") pipelineOpen.value = true;
+  },
+  { immediate: true }
 );
 </script>
 
@@ -24,36 +34,160 @@ const itemsByGroup = computed(() =>
     <div class="sidebar-brand">
       <img :src="prismaLogo" alt="PRISMA" class="logo-img" />
       <div class="brand-text">
-        <div class="logo-row">
-          <span class="logo-title">PRISMA</span>
-          <span class="version-pill">v3.0</span>
-        </div>
-        <div class="logo-sub">BY ACHMAD DZULFIKAR</div>
+        <div class="logo-title">PRISMA</div>
+        <div class="logo-sub">by Achmad Dzulfikar</div>
       </div>
     </div>
 
+    <div class="menu-label">NAVIGATION</div>
+
     <nav class="sidebar-nav">
-      <div v-for="section in itemsByGroup" :key="section.group" class="nav-section">
-        <div class="section-label">{{ section.group }}</div>
+      <button
+        type="button"
+        class="nav-item"
+        :class="{ active: prismaStore.activeModule === 'dashboard' }"
+        @click="setActiveModule('dashboard')"
+      >
+        <span class="nav-icon"><PrismaIcon name="dashboard" :size="16" /></span>
+        <span class="nav-label">Dashboard</span>
+      </button>
+
+      <!-- Accordion: Kredit -->
+      <div class="nav-group">
         <button
-          v-for="item in section.items"
-          :key="item.id"
           type="button"
-          class="nav-item"
-          :class="{ active: prismaStore.activeModule === item.id }"
-          @click="setActiveModule(item.id)"
+          class="nav-item group-toggle"
+          :class="{ open: kreditOpen }"
+          @click="kreditOpen = !kreditOpen"
         >
-          <span class="nav-icon">
-            <PrismaIcon :name="item.id" :size="17" />
-          </span>
-          <span class="nav-label">{{ item.label }}</span>
+          <span class="nav-icon"><PrismaIcon name="simulasi" :size="16" /></span>
+          <span class="nav-label">Kredit</span>
+          <span class="chevron">{{ kreditOpen ? "▾" : "▸" }}</span>
         </button>
+
+        <div v-if="kreditOpen" class="submenu">
+          <button
+            v-for="sub in kreditItems"
+            :key="sub.id"
+            type="button"
+            class="nav-item sub-item"
+            :class="{ active: prismaStore.activeModule === sub.id }"
+            @click="setActiveModule(sub.id)"
+          >
+            <span class="nav-icon"><PrismaIcon :name="sub.id" :size="15" /></span>
+            <span class="nav-label">{{ sub.label }}</span>
+          </button>
+        </div>
       </div>
+
+      <!-- Accordion: Data Pipeline -->
+      <div class="nav-group">
+        <button
+          type="button"
+          class="nav-item group-toggle"
+          :class="{ open: pipelineOpen }"
+          @click="pipelineOpen = !pipelineOpen"
+        >
+          <span class="nav-icon"><PrismaIcon name="pipeline" :size="16" /></span>
+          <span class="nav-label">Data Pipeline</span>
+          <span class="chevron">{{ pipelineOpen ? "▾" : "▸" }}</span>
+        </button>
+
+        <div v-if="pipelineOpen" class="submenu">
+          <button
+            type="button"
+            class="nav-item sub-item"
+            :class="{ active: prismaStore.activeModule === 'pipeline' }"
+            @click="setActiveModule('pipeline')"
+          >
+            <span class="nav-icon"><PrismaIcon name="pipeline" :size="15" /></span>
+            <span class="nav-label">Pipeline Kredit</span>
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="nav-item"
+        :class="{ active: prismaStore.activeModule === 'administrasi' }"
+        @click="setActiveModule('administrasi')"
+      >
+        <span class="nav-icon"><PrismaIcon name="administrasi" :size="16" /></span>
+        <span class="nav-label">Administrasi</span>
+      </button>
+
+      <button
+        type="button"
+        class="nav-item"
+        :class="{ active: prismaStore.activeModule === 'collection' }"
+        @click="setActiveModule('collection')"
+      >
+        <span class="nav-icon"><PrismaIcon name="collection" :size="16" /></span>
+        <span class="nav-label">Nominatif Kredit</span>
+      </button>
+
+      <button
+        type="button"
+        class="nav-item"
+        :class="{ active: prismaStore.activeModule === 'rute' }"
+        @click="setActiveModule('rute')"
+      >
+        <span class="nav-icon"><PrismaIcon name="rute" :size="16" /></span>
+        <span class="nav-label">Rute Lapangan</span>
+      </button>
+
+      <button
+        type="button"
+        class="nav-item"
+        :class="{ active: prismaStore.activeModule === 'settings' }"
+        @click="setActiveModule('settings')"
+      >
+        <span class="nav-icon"><PrismaIcon name="settings" :size="16" /></span>
+        <span class="nav-label">Settings</span>
+      </button>
     </nav>
 
+    <!-- Kartu Khusus PRISMA AI khas V264 -->
+    <div class="ai-special-wrap">
+      <button
+        type="button"
+        class="ai-special-btn"
+        :class="{ active: prismaStore.activeModule === 'ai' }"
+        @click="setActiveModule('ai')"
+      >
+        <span class="ai-icon"><PrismaIcon name="ai" :size="17" /></span>
+        <span class="ai-text">
+          <strong>PRISMA AI</strong>
+          <span>Asisten Cerdas Kredit</span>
+        </span>
+      </button>
+    </div>
+
     <div class="sidebar-foot">
-      <span>PT Bank BPR Jatim</span>
-      <span>Cab. Tulungagung • 016</span>
+      <div class="foot-meta">
+        <span>PT Bank BPR Jatim</span>
+        <span>Cab. Tulungagung • 016</span>
+      </div>
+      <div class="theme-mini" role="radiogroup" aria-label="Mode tema">
+        <button
+          type="button"
+          class="theme-mini-btn"
+          :class="{ active: !prismaStore.isDark }"
+          title="Mode Terang"
+          @click="setTheme(false)"
+        >
+          <PrismaIcon name="sun" :size="13" />
+        </button>
+        <button
+          type="button"
+          class="theme-mini-btn"
+          :class="{ active: prismaStore.isDark }"
+          title="Mode Gelap"
+          @click="setTheme(true)"
+        >
+          <PrismaIcon name="moon" :size="13" />
+        </button>
+      </div>
     </div>
   </aside>
 </template>
@@ -67,14 +201,15 @@ const itemsByGroup = computed(() =>
   .sidebar {
     display: flex;
     flex-direction: column;
-    width: 256px;
+    width: 260px;
     flex-shrink: 0;
     position: sticky;
     top: 0;
     height: 100dvh;
     padding: 18px 14px 14px;
-    background: var(--bg-surface);
-    border-right: 1px solid var(--border-hairline);
+    background: #141414;
+    color: #f5f5f7;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
     overflow-y: auto;
   }
 }
@@ -83,9 +218,9 @@ const itemsByGroup = computed(() =>
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 4px 8px 16px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--border-hairline);
+  padding: 2px 8px 16px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .logo-img {
@@ -96,55 +231,49 @@ const itemsByGroup = computed(() =>
   flex-shrink: 0;
 }
 
-.brand-text {
-  min-width: 0;
-}
-
-.logo-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .logo-title {
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 800;
+  font-size: 16px;
   letter-spacing: -0.02em;
-}
-
-.version-pill {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--bg-surface-soft);
-  border: 1px solid var(--border-hairline);
-  color: var(--text-secondary);
+  color: #ffffff;
 }
 
 .logo-sub {
-  font-size: 9.5px;
+  font-size: 10.5px;
+  color: #a3a3a3;
+  margin-top: 1px;
+}
+
+.menu-label {
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--text-secondary);
-  margin-top: 2px;
+  letter-spacing: 0.1em;
+  color: #737373;
+  padding: 0 10px;
+  margin-bottom: 8px;
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 3px;
   flex: 1;
 }
 
-.section-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  padding: 0 10px;
-  margin-bottom: 6px;
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 14px;
+  margin: 2px 0 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  margin-left: 16px;
 }
 
 .nav-item {
@@ -152,28 +281,33 @@ const itemsByGroup = computed(() =>
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9.5px 11px;
-  border-radius: 12px;
+  padding: 9px 11px;
+  border-radius: 11px;
   border: none;
   background: transparent;
-  color: var(--text-secondary);
+  color: #a3a3a3;
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background var(--ease-editorial), color var(--ease-editorial);
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .nav-item:hover {
-  background: var(--bg-surface-soft);
-  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 
 .nav-item.active {
-  background: var(--text-primary);
-  color: var(--bg-page);
-  font-weight: 600;
+  background: #ffffff;
+  color: #111111;
+  font-weight: 700;
+}
+
+.sub-item {
+  font-size: 12.5px;
+  padding: 8px 10px;
 }
 
 .nav-icon {
@@ -188,14 +322,110 @@ const itemsByGroup = computed(() =>
   flex: 1;
 }
 
-.sidebar-foot {
-  margin-top: 16px;
-  padding: 12px 10px 2px;
-  border-top: 1px solid var(--border-hairline);
+.chevron {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.ai-special-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ai-special-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-special-btn.active {
+  background: #ffffff;
+  color: #111111;
+  border-color: #ffffff;
+}
+
+.ai-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ai-special-btn.active .ai-icon {
+  background: rgba(17, 17, 17, 0.1);
+}
+
+.ai-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  line-height: 1.2;
+}
+
+.ai-text strong {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.ai-text span {
   font-size: 10.5px;
-  color: var(--text-secondary);
+  opacity: 0.72;
+}
+
+.sidebar-foot {
+  margin-top: 12px;
+  padding: 10px 6px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.foot-meta {
+  display: flex;
+  flex-direction: column;
+  font-size: 10px;
+  color: #86868b;
+  line-height: 1.35;
+}
+
+.theme-mini {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: #222222;
+  border: 1px solid #333333;
+}
+
+.theme-mini-btn {
+  width: 26px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #a3a3a3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.theme-mini-btn.active {
+  background: #ffffff;
+  color: #111111;
 }
 </style>

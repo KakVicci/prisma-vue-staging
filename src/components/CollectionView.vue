@@ -11,40 +11,86 @@ import {
   cocokCabangAktif,
   formatRpBulat,
   formatRpRingkas,
-  type DebiturRecord,
-  type KolektibilitasKategori
+  type DebiturRecord
 } from "../utils/collectionParser";
 
+type SortCol = "norek" | "nama" | "kelurahan" | "kecamatan" | "baki" | "tPokok" | "tBunga" | "kol" | "riwayat";
+
 const search = ref("");
-const filterKol = ref<"ALL" | KolektibilitasKategori>("ALL");
-const filterTunggakan = ref<"ALL" | "TUNGGAKAN" | "LAPIS_OK">("ALL");
-const sortBy = ref<"baki" | "tunggakan" | "riwayat" | "nama">("baki");
+const filterKec = ref("ALL");
+const filterKel = ref("ALL");
+const filterKol = ref<"ALL" | "1" | "2" | "3">("ALL");
+const mobileFilterOpen = ref(false);
+const sortCol = ref<SortCol>("baki");
+const sortDir = ref<"asc" | "desc">("desc");
 const page = ref(1);
 const pageSize = 50;
 const selectedDebitur = ref<DebiturRecord | null>(null);
 
-watch([search, filterKol, filterTunggakan, sortBy, () => prismaStore.selectedCabang], () => {
+const cabangRows = computed(() => {
+  const fCab = prismaStore.selectedCabang || "ALL";
+  return prismaStore.collectionItems.filter((d) => cocokCabangAktif(d.cabang, fCab));
+});
+
+const kecamatanOptions = computed(() => {
+  const set = new Set<string>();
+  for (const d of cabangRows.value) {
+    if (d.kecamatan) set.add(d.kecamatan);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, "id"));
+});
+
+const kelurahanOptions = computed(() => {
+  const set = new Set<string>();
+  for (const d of cabangRows.value) {
+    if (filterKec.value !== "ALL" && d.kecamatan !== filterKec.value) continue;
+    if (d.kelurahan) set.add(d.kelurahan);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, "id"));
+});
+
+watch(filterKec, () => {
+  filterKel.value = "ALL";
+});
+
+watch([search, filterKec, filterKel, filterKol, sortCol, sortDir, () => prismaStore.selectedCabang], () => {
   page.value = 1;
 });
 
+function toggleSort(col: SortCol) {
+  if (sortCol.value === col) {
+    sortDir.value = sortDir.value === "asc" ? "desc" : "asc";
+  } else {
+    sortCol.value = col;
+    sortDir.value = col === "nama" || col === "norek" || col === "kelurahan" || col === "kecamatan" ? "asc" : "desc";
+  }
+}
+
+function sortArrow(col: SortCol): string {
+  if (sortCol.value !== col) return "";
+  return sortDir.value === "asc" ? " ↑" : " ↓";
+}
+
 const enrichedRows = computed(() => {
   const q = search.value.trim().toLowerCase();
-  const fCab = prismaStore.selectedCabang || "ALL";
   const result = [];
 
-  for (const d of prismaStore.collectionItems) {
-    if (!cocokCabangAktif(d.cabang, fCab)) continue;
-    if (filterKol.value !== "ALL" && d.kategori !== filterKol.value) continue;
+  for (const d of cabangRows.value) {
+    if (filterKec.value !== "ALL" && d.kecamatan !== filterKec.value) continue;
+    if (filterKel.value !== "ALL" && d.kelurahan !== filterKel.value) continue;
+
+    if (filterKol.value === "1" && d.kategori !== "LANCAR") continue;
+    if (filterKol.value === "2" && d.kategori !== "DPK") continue;
+    if (filterKol.value === "3" && d.kategori !== "KL" && d.kategori !== "DIRAGUKAN" && d.kategori !== "MACET") {
+      continue;
+    }
 
     if (q) {
-      const hay = `${d.nama} ${d.norek} ${d.kecamatan} ${d.alamat}`.toLowerCase();
+      const hay = `${d.nama} ${d.norek} ${d.kelurahan} ${d.kecamatan} ${d.alamat}`.toLowerCase();
       if (!hay.includes(q)) continue;
     }
 
     const evalPokok = evaluasiPokokDebitur(d);
-    if (filterTunggakan.value === "TUNGGAKAN" && d.tPokok <= 0 && d.tBunga <= 0) continue;
-    if (filterTunggakan.value === "LAPIS_OK" && !evalPokok.terbayar) continue;
-
     const tl = getRiwayatTindakLanjut(prismaStore.logTagihMap, d.norek);
     const surat = getRiwayatSurat(prismaStore.logTagihMap, d.norek);
 
@@ -56,11 +102,28 @@ const enrichedRows = computed(() => {
     });
   }
 
+  const mul = sortDir.value === "asc" ? 1 : -1;
   result.sort((a, b) => {
-    if (sortBy.value === "tunggakan") return (b.d.tPokok + b.d.tBunga) - (a.d.tPokok + a.d.tBunga);
-    if (sortBy.value === "riwayat") return b.tlCount - a.tlCount || b.d.baki - a.d.baki;
-    if (sortBy.value === "nama") return a.d.nama.localeCompare(b.d.nama, "id");
-    return b.d.baki - a.d.baki;
+    switch (sortCol.value) {
+      case "norek":
+        return mul * a.d.norek.localeCompare(b.d.norek, "id");
+      case "nama":
+        return mul * a.d.nama.localeCompare(b.d.nama, "id");
+      case "kelurahan":
+        return mul * a.d.kelurahan.localeCompare(b.d.kelurahan, "id");
+      case "kecamatan":
+        return mul * a.d.kecamatan.localeCompare(b.d.kecamatan, "id");
+      case "tPokok":
+        return mul * (a.d.tPokok - b.d.tPokok);
+      case "tBunga":
+        return mul * (a.d.tBunga - b.d.tBunga);
+      case "kol":
+        return mul * a.d.kol.localeCompare(b.d.kol, "id");
+      case "riwayat":
+        return mul * (a.tlCount - b.tlCount);
+      default:
+        return mul * (a.d.baki - b.d.baki);
+    }
   });
 
   return result;
@@ -69,13 +132,15 @@ const enrichedRows = computed(() => {
 const summary = computed(() => {
   let totBaki = 0;
   let totTPokok = 0;
+  let totTBunga = 0;
   let lapisOk = 0;
   for (const r of enrichedRows.value) {
     totBaki += r.d.baki;
     totTPokok += r.d.tPokok;
+    totTBunga += r.d.tBunga;
     if (r.evalPokok.terbayar) lapisOk++;
   }
-  return { count: enrichedRows.value.length, totBaki, totTPokok, lapisOk };
+  return { count: enrichedRows.value.length, totBaki, totTPokok, totTBunga, lapisOk };
 });
 
 const totalPages = computed(() => Math.max(1, Math.ceil(enrichedRows.value.length / pageSize)));
@@ -83,11 +148,37 @@ const pagedRows = computed(() => {
   const start = (page.value - 1) * pageSize;
   return enrichedRows.value.slice(start, start + pageSize);
 });
+
+function exportCsv() {
+  const header = ["ID Rekening", "Nama Debitur", "Kelurahan", "Kecamatan", "Baki Debet", "Tunggakan Pokok", "Tunggakan Bunga", "Kol", "Status Pokok"];
+  const lines = [header.join(",")];
+  for (const r of enrichedRows.value) {
+    const vals = [
+      r.d.norek,
+      r.d.nama,
+      r.d.kelurahan,
+      r.d.kecamatan,
+      r.d.baki,
+      r.d.tPokok,
+      r.d.tBunga,
+      r.d.kol,
+      r.evalPokok.terbayar ? `Lapis ${r.evalPokok.lapis}` : "Belum"
+    ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`);
+    lines.push(vals.join(","));
+  }
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Nominatif_PRISMA_${prismaStore.selectedCabang}_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 </script>
 
 <template>
   <section class="coll-wrap">
-    <!-- Summary Strip -->
+    <!-- Ringkasan KPI -->
     <div class="kpi-strip tabular-num">
       <div class="kpi-box">
         <span>Debitur Terfilter</span>
@@ -98,8 +189,8 @@ const pagedRows = computed(() => {
         <strong>{{ formatRpRingkas(summary.totBaki) }}</strong>
       </div>
       <div class="kpi-box">
-        <span>Total Tunggakan Pokok</span>
-        <strong>{{ formatRpRingkas(summary.totTPokok) }}</strong>
+        <span>Tunggakan Pokok / Bunga</span>
+        <strong>{{ formatRpRingkas(summary.totTPokok) }} / {{ formatRpRingkas(summary.totTBunga) }}</strong>
       </div>
       <div class="kpi-box">
         <span>Pokok Terbayar (Lapis 1/2)</span>
@@ -107,416 +198,533 @@ const pagedRows = computed(() => {
       </div>
     </div>
 
-    <!-- Filter Controls -->
-    <div class="toolbar">
-      <input
-        v-model="search"
-        type="search"
-        class="search-input"
-        placeholder="Cari nama debitur, norek, atau kecamatan..."
-      />
+    <!-- Kartu Utama Nominatif persis V264 (#modul-collection) -->
+    <div class="collection-main-card">
+      <div class="collection-filter-bar">
+        <div class="search-row">
+          <input
+            v-model="search"
+            type="search"
+            class="search-input"
+            placeholder="Cari debitur atau no. rekening..."
+          />
+          <button
+            type="button"
+            class="mob-filter-btn"
+            :class="{ active: mobileFilterOpen }"
+            @click="mobileFilterOpen = !mobileFilterOpen"
+          >
+            Filter
+          </button>
+          <button type="button" class="export-btn" @click="exportCsv">
+            Export CSV
+          </button>
+        </div>
 
-      <select v-model="filterTunggakan" aria-label="Filter status tunggakan">
-        <option value="ALL">Semua Status</option>
-        <option value="TUNGGAKAN">Ada Tunggakan (&gt; 0)</option>
-        <option value="LAPIS_OK">Pokok Terbayar (Lapis 1/2)</option>
-      </select>
+        <div class="select-grid" :class="{ 'mob-open': mobileFilterOpen }">
+          <select v-model="filterKec" aria-label="Filter Kecamatan">
+            <option value="ALL">Semua Kecamatan</option>
+            <option v-for="k in kecamatanOptions" :key="k" :value="k">{{ k }}</option>
+          </select>
 
-      <select v-model="sortBy" aria-label="Urutkan nominatif">
-        <option value="baki">Urut: Baki Terbesar</option>
-        <option value="tunggakan">Urut: Tunggakan Terbesar</option>
-        <option value="riwayat">Urut: Riwayat Tindak Lanjut</option>
-        <option value="nama">Urut: Nama A–Z</option>
-      </select>
-    </div>
+          <select v-model="filterKel" aria-label="Filter Kelurahan">
+            <option value="ALL">Semua Kelurahan</option>
+            <option v-for="kel in kelurahanOptions" :key="kel" :value="kel">{{ kel }}</option>
+          </select>
 
-    <div class="kol-pills">
-      <button
-        v-for="k in (['ALL', 'LANCAR', 'DPK', 'KL', 'DIRAGUKAN', 'MACET'] as const)"
-        :key="k"
-        type="button"
-        class="pill"
-        :class="{ active: filterKol === k }"
-        @click="filterKol = k"
-      >
-        {{ k === "ALL" ? "Semua Kol" : k === "KL" ? "Kurang Lancar" : k }}
-      </button>
-    </div>
-
-    <div v-if="pagedRows.length === 0" class="empty-card">
-      Tidak ada data nominatif yang cocok (pastikan sudah login &amp; sinkronisasi ke Code.gs).
-    </div>
-
-    <template v-else>
-      <!-- Desktop Table -->
-      <div class="table-card">
-        <table class="nomi-table">
-          <thead>
-            <tr>
-              <th>Debitur / Norek</th>
-              <th>Kol</th>
-              <th class="num">Baki Debet</th>
-              <th class="num">T. Pokok</th>
-              <th>Status Pokok</th>
-              <th>Riwayat</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="row in pagedRows"
-              :key="row.d.norek"
-              class="nomi-row"
-              @click="selectedDebitur = row.d"
-            >
-              <td>
-                <div class="deb-name">{{ row.d.nama }}</div>
-                <div class="deb-sub tabular-num">{{ row.d.norek }} • {{ row.d.kecamatan }}</div>
-              </td>
-              <td>
-                <span class="kol-badge" :class="row.d.kategori.toLowerCase()">
-                  {{ row.d.kol || row.d.kategori }}
-                </span>
-              </td>
-              <td class="num tabular-num"><strong>{{ formatRpBulat(row.d.baki) }}</strong></td>
-              <td class="num tabular-num" :class="{ danger: row.d.tPokok > 0 }">
-                {{ formatRpBulat(row.d.tPokok) }}
-              </td>
-              <td>
-                <span class="lapis-tag" :class="{ ok: row.evalPokok.terbayar }">
-                  {{ row.evalPokok.terbayar ? `Lapis ${row.evalPokok.lapis}` : "Belum" }}
-                </span>
-              </td>
-              <td>
-                <div class="riwayat-cell">
-                  <span class="tl-badge tabular-num">{{ row.tlCount }} log</span>
-                  <span v-if="row.lastSurat" class="surat-badge">{{ row.lastSurat }}</span>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          <select v-model="filterKol" aria-label="Filter Kolektibilitas">
+            <option value="ALL">Semua Kolektibilitas</option>
+            <option value="1">Kol 1 (Lancar)</option>
+            <option value="2">Kol 2 (DPK)</option>
+            <option value="3">Kol 3-5 (NPL)</option>
+          </select>
+        </div>
       </div>
 
-      <!-- Mobile Card List -->
-      <div class="mob-list">
-        <article
-          v-for="row in pagedRows"
-          :key="`mob-${row.d.norek}`"
-          class="mob-card"
-          @click="selectedDebitur = row.d"
-        >
-          <div class="mob-top">
-            <div>
-              <div class="deb-name">{{ row.d.nama }}</div>
-              <div class="deb-sub tabular-num">{{ row.d.norek }} • {{ row.d.kecamatan }}</div>
+      <div v-if="pagedRows.length === 0" class="empty-state">
+        <strong>Tidak ada data debitur</strong>
+        <span>Coba ubah filter wilayah/kolektibilitas atau tekan tombol Sync DB di kanan atas.</span>
+      </div>
+
+      <template v-else>
+        <!-- Tabel Desktop persis kolom V264 (klik header untuk sort) -->
+        <div class="table-scroll">
+          <table class="coll-table tabular-num">
+            <thead>
+              <tr>
+                <th @click="toggleSort('norek')">ID Rekening{{ sortArrow("norek") }}</th>
+                <th @click="toggleSort('nama')">Nama Debitur{{ sortArrow("nama") }}</th>
+                <th @click="toggleSort('kelurahan')">Kelurahan{{ sortArrow("kelurahan") }}</th>
+                <th @click="toggleSort('kecamatan')">Kecamatan{{ sortArrow("kecamatan") }}</th>
+                <th class="num" @click="toggleSort('baki')">Baki Debet{{ sortArrow("baki") }}</th>
+                <th class="num" @click="toggleSort('tPokok')">Tunggakan Pokok{{ sortArrow("tPokok") }}</th>
+                <th class="num" @click="toggleSort('tBunga')">Tunggakan Bunga{{ sortArrow("tBunga") }}</th>
+                <th class="center" @click="toggleSort('kol')">Kol{{ sortArrow("kol") }}</th>
+                <th class="center">Pokok</th>
+                <th class="center" @click="toggleSort('riwayat')">Riwayat{{ sortArrow("riwayat") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="r in pagedRows"
+                :key="r.d.norek"
+                class="row-clickable"
+                @click="selectedDebitur = r.d"
+              >
+                <td class="mono-id">{{ r.d.norek }}</td>
+                <td class="deb-name">{{ r.d.nama }}</td>
+                <td class="muted-cell">{{ r.d.kelurahan || "—" }}</td>
+                <td class="muted-cell">{{ r.d.kecamatan || "—" }}</td>
+                <td class="num bold-cell">{{ formatRpBulat(r.d.baki) }}</td>
+                <td class="num" :class="{ 'text-danger': r.d.tPokok > 0 }">
+                  {{ formatRpBulat(r.d.tPokok) }}
+                </td>
+                <td class="num" :class="{ 'text-danger': r.d.tBunga > 0 }">
+                  {{ formatRpBulat(r.d.tBunga) }}
+                </td>
+                <td class="center">
+                  <span class="kol-badge" :class="r.d.kategori.toLowerCase()">{{ r.d.kol }}</span>
+                </td>
+                <td class="center">
+                  <span class="lapis-badge" :class="r.evalPokok.terbayar ? 'ok' : 'pending'">
+                    {{ r.evalPokok.terbayar ? `L${r.evalPokok.lapis}` : "Belum" }}
+                  </span>
+                </td>
+                <td class="center">
+                  <span class="log-badge">{{ r.tlCount }} log</span>
+                  <span v-if="r.lastSurat" class="surat-mini">{{ r.lastSurat }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Daftar Kartu Mobile -->
+        <div class="mobile-list">
+          <article
+            v-for="r in pagedRows"
+            :key="`m-${r.d.norek}`"
+            class="mobile-card"
+            @click="selectedDebitur = r.d"
+          >
+            <div class="mc-top">
+              <div>
+                <strong>{{ r.d.nama }}</strong>
+                <div class="mc-sub tabular-num">{{ r.d.norek }} • {{ r.d.kelurahan || r.d.kecamatan }}</div>
+              </div>
+              <span class="kol-badge" :class="r.d.kategori.toLowerCase()">Kol {{ r.d.kol }}</span>
             </div>
-            <span class="kol-badge" :class="row.d.kategori.toLowerCase()">
-              {{ row.d.kol || row.d.kategori }}
-            </span>
-          </div>
-
-          <div class="mob-mid tabular-num">
-            <span>Baki: <strong>{{ formatRpRingkas(row.d.baki) }}</strong></span>
-            <span>T.Pokok: <strong :class="{ danger: row.d.tPokok > 0 }">{{ formatRpRingkas(row.d.tPokok) }}</strong></span>
-          </div>
-
-          <div class="mob-foot">
-            <span class="lapis-tag" :class="{ ok: row.evalPokok.terbayar }">
-              {{ row.evalPokok.terbayar ? `Terbayar Lapis ${row.evalPokok.lapis}` : "Pokok Belum" }}
-            </span>
-            <div class="riwayat-cell">
-              <span class="tl-badge tabular-num">{{ row.tlCount }} tindak lanjut</span>
-              <span v-if="row.lastSurat" class="surat-badge">{{ row.lastSurat }}</span>
+            <div class="mc-grid tabular-num">
+              <div>
+                <span>Baki Debet</span>
+                <strong>{{ formatRpBulat(r.d.baki) }}</strong>
+              </div>
+              <div>
+                <span>T. Pokok / Bunga</span>
+                <strong :class="{ 'text-danger': r.d.tPokok + r.d.tBunga > 0 }">
+                  {{ formatRpRingkas(r.d.tPokok) }} / {{ formatRpRingkas(r.d.tBunga) }}
+                </strong>
+              </div>
             </div>
-          </div>
-        </article>
-      </div>
+            <div class="mc-foot">
+              <span class="lapis-badge" :class="r.evalPokok.terbayar ? 'ok' : 'pending'">
+                {{ r.evalPokok.terbayar ? `Pokok Lapis ${r.evalPokok.lapis}` : "Pokok Belum" }}
+              </span>
+              <span class="log-badge">{{ r.tlCount }} log</span>
+            </div>
+          </article>
+        </div>
 
-      <!-- Pagination -->
-      <div v-if="totalPages > 1" class="pager tabular-num">
-        <button type="button" :disabled="page <= 1" @click="page--">← Sebelumnya</button>
-        <span>Halaman {{ page }} / {{ totalPages }}</span>
-        <button type="button" :disabled="page >= totalPages" @click="page++">Berikutnya →</button>
-      </div>
-    </template>
+        <!-- Paginasi -->
+        <div class="pager tabular-num">
+          <span>
+            Menampilkan {{ (page - 1) * pageSize + 1 }}–{{ Math.min(page * pageSize, enrichedRows.length) }}
+            dari {{ enrichedRows.length.toLocaleString("id-ID") }} debitur
+          </span>
+          <div class="pager-btns">
+            <button type="button" :disabled="page <= 1" @click="page--">‹ Prev</button>
+            <span>Hal {{ page }} / {{ totalPages }}</span>
+            <button type="button" :disabled="page >= totalPages" @click="page++">Next ›</button>
+          </div>
+        </div>
+      </template>
+    </div>
 
     <DebiturDetailModal :debitur="selectedDebitur" @close="selectedDebitur = null" />
   </section>
 </template>
 
 <style scoped>
+.coll-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 820px) {
   .kpi-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 .kpi-box {
-  padding: 12px 14px;
+  padding: 13px 15px;
   border-radius: 16px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .kpi-box span {
-  display: block;
   font-size: 11px;
   color: var(--text-secondary);
-  margin-bottom: 3px;
 }
 
 .kpi-box strong {
-  font-size: 14.5px;
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.search-input,
-.toolbar select {
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 12px;
-  border: 1px solid var(--border-hairline);
+.collection-main-card {
   background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+
+.collection-filter-bar {
+  padding: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-page);
   color: var(--text-primary);
   font-family: inherit;
   font-size: 13px;
 }
 
-.search-input {
-  flex: 1 1 220px;
-}
-
-.kol-pills {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-bottom: 12px;
-}
-
-.kol-pills::-webkit-scrollbar {
-  display: none;
-}
-
-.pill {
-  padding: 6px 12px;
-  border-radius: 999px;
+.mob-filter-btn,
+.export-btn {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--border-hairline);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
+  background: var(--bg-page);
+  color: var(--text-primary);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.pill.active {
+.mob-filter-btn.active {
   background: var(--text-primary);
   color: var(--bg-page);
 }
 
-.empty-card {
-  padding: 28px 16px;
-  text-align: center;
-  border-radius: 18px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.table-card {
-  display: none;
-}
-
 @media (min-width: 768px) {
-  .table-card {
-    display: block;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: 18px;
-    overflow: hidden;
-  }
-
-  .mob-list {
+  .mob-filter-btn {
     display: none;
   }
 }
 
-.nomi-table {
+.select-grid {
+  display: none;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.select-grid.mob-open {
+  display: grid;
+}
+
+@media (min-width: 768px) {
+  .select-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.select-grid select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.empty-state {
+  padding: 40px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.empty-state strong {
+  color: var(--text-primary);
+}
+
+.table-scroll {
+  display: none;
+  overflow-x: auto;
+}
+
+@media (min-width: 860px) {
+  .table-scroll {
+    display: block;
+  }
+}
+
+.coll-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
-.nomi-table th,
-.nomi-table td {
-  padding: 11px 14px;
+.coll-table th {
+  padding: 11px 12px;
   text-align: left;
-  border-bottom: 1px solid var(--border-hairline);
-}
-
-.nomi-table th {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  background: var(--bg-surface-soft);
-}
-
-.nomi-table .num {
-  text-align: right;
-}
-
-.nomi-row {
-  cursor: pointer;
-}
-
-.nomi-row:hover {
-  background: var(--bg-surface-soft);
-}
-
-.deb-name {
-  font-weight: 600;
-  font-size: 13.5px;
-}
-
-.deb-sub {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-}
-
-.danger {
-  color: #ef4444;
-}
-
-.kol-badge,
-.lapis-tag,
-.tl-badge,
-.surat-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-surface-soft);
+  border-bottom: 1px solid var(--border-hairline);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.coll-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  vertical-align: middle;
+}
+
+.coll-table th.num,
+.coll-table td.num {
+  text-align: right;
   white-space: nowrap;
 }
 
+.coll-table th.center,
+.coll-table td.center {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.row-clickable {
+  cursor: pointer;
+}
+
+.row-clickable:hover {
+  background: var(--bg-surface-soft);
+}
+
+.mono-id {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.deb-name {
+  font-weight: 700;
+}
+
+.muted-cell {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.bold-cell {
+  font-weight: 700;
+}
+
+.text-danger {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.kol-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .kol-badge.lancar {
-  background: rgba(34, 197, 94, 0.16);
-  color: #22c55e;
+  background: rgba(34, 197, 94, 0.14);
+  color: #16a34a;
 }
 
 .kol-badge.dpk {
   background: rgba(245, 158, 11, 0.16);
-  color: #f59e0b;
+  color: #d97706;
 }
 
 .kol-badge.kl,
 .kol-badge.diragukan,
 .kol-badge.macet {
   background: rgba(239, 68, 68, 0.16);
-  color: #ef4444;
+  color: #dc2626;
 }
 
-.lapis-tag {
+.lapis-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lapis-badge.ok {
+  background: rgba(34, 197, 94, 0.14);
+  color: #16a34a;
+}
+
+.lapis-badge.pending {
   background: var(--bg-surface-soft);
   color: var(--text-secondary);
 }
 
-.lapis-tag.ok {
-  background: rgba(34, 197, 94, 0.16);
-  color: #22c55e;
-}
-
-.riwayat-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.tl-badge {
+.log-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
   background: var(--bg-surface-soft);
-  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
 }
 
-.surat-badge {
-  background: rgba(245, 158, 11, 0.22);
-  color: #f59e0b;
+.surat-mini {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  font-size: 10px;
+  font-weight: 700;
 }
 
-.mob-list {
+.mobile-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  padding: 12px;
 }
 
-.mob-card {
-  padding: 14px;
-  border-radius: 16px;
-  background: var(--bg-surface);
+@media (min-width: 860px) {
+  .mobile-list {
+    display: none;
+  }
+}
+
+.mobile-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-page);
   border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   cursor: pointer;
 }
 
-.mob-top,
-.mob-mid,
-.mob-foot {
+.mc-top,
+.mc-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.mob-mid {
-  margin: 8px 0;
-  padding: 8px 0;
-  border-top: 1px solid var(--border-hairline);
-  border-bottom: 1px solid var(--border-hairline);
-  font-size: 12.5px;
+.mc-sub {
+  font-size: 11.5px;
   color: var(--text-secondary);
 }
 
-.mob-mid strong {
-  color: var(--text-primary);
+.mc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.mc-grid span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-secondary);
 }
 
 .pager {
+  padding: 12px 14px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 14px;
-  font-size: 12.5px;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
-.pager button {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 10px;
+.pager-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pager-btns button {
+  padding: 5px 11px;
+  border-radius: 8px;
   border: 1px solid var(--border-hairline);
-  background: var(--bg-surface);
+  background: var(--bg-page);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.pager button:disabled {
+.pager-btns button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
